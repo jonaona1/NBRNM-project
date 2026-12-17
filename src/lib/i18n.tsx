@@ -102,9 +102,178 @@ const S = {
   hDeposit: ['Пари што ги оставаш во банка на одреден рок и добиваш камата.', 'Para që i lë në bankë për një afat dhe fiton interes.', 'Money you leave in a bank for a set time to earn interest.'],
   hTerm: ['Времето за кое треба да го вратиш кредитот.', 'Koha për të cilën duhet ta kthesh kredinë.', 'The time you have to repay the loan.'],
   tooBig: ['Износот е надвор од условите на понудата.', 'Shuma është jashtë kushteve të ofertës.', "The amount is outside this offer's limits."],
-} as const;
+
+
+
+  // Smart financial comparison
+  financialComparison: ['Финансиска споредба', 'Krahasimi financiar', 'Financial comparison'],
+  repaymentPeriod: ['Период на отплата', 'Periudha e shlyerjes', 'Repayment period'],
+  initialMonthly: ['Почетна месечна рата', 'Kësti fillestar mujor', 'Initial monthly payment'],
+  futureMonthly: ['Идна месечна рата', 'Kësti i ardhshëm mujor', 'Future monthly payment'],
+  estimatedSavings: ['Проценета заштеда', 'Kursimet e vlerësuara', 'Estimated savings'],
+  lowerEstimatedCost: ['Помал проценет трошок', 'Kosto më e ulët e vlerësuar', 'Lower estimated cost'],
+  invalidAmount: ['Внесете износ поголем од 0.', 'Shkruani një shumë më të madhe se 0.', 'Please enter an amount greater than 0.'],
+  scenarioNotice: ['Симулација на рокот. Проверете ја достапноста кај банката.', 'Simulim i afatit. Kontrolloni disponueshmërinë te banka.', 'Duration simulation. Confirm availability with the bank.'],
+  feeNotice: ['Вклучени се само внесените дополнителни трошоци.', 'Përfshihen vetëm shpenzimet shtesë të vendosura.', 'Only entered additional fees are included.'],
+  cumulativeComparison: ['Споредба на платениот износ', 'Krahasimi i shumës së paguar', 'Cumulative payment comparison'],
+  uncertainComparison: ['Идните трошоци не се сигурни.', 'Kostot e ardhshme nuk janë të sigurta.', 'Future costs are uncertain.'],
+  invalidComparison: ['Проверете ги внесените вредности.', 'Kontrolloni vlerat e vendosura.', 'Check the entered values.'],
+
+
+
+timeComparison: [
+  'Споредба според период',
+  'Krahasimi sipas periudhës',
+  'Smart time comparison'
+],
+timeComparisonSub: [
+  'Споредете ги трошоците за различни периоди на отплата.',
+  'Krahasoni kostot për periudha të ndryshme të shlyerjes.',
+  'Compare costs across different repayment periods.'
+],
+cheaperBank: [
+  'Поевтина банка',
+  'Banka më e lirë',
+  'Cheaper bank'
+],
+switchingPoint: [
+  'Промена на поевтината банка',
+  'Ndryshimi i bankës më të lirë',
+  'Cheaper bank changes'
+],
+fromPeriod: [
+  'Од период од',
+  'Nga periudha prej',
+  'From a repayment period of'
+],
+timeUncertainty: [
+  'Проценките зависат од идните каматни стапки и трошоци.',
+  'Vlerësimet varen nga normat e ardhshme të interesit dhe kostot.',
+  'Estimates depend on future interest rates and costs.'
+],
+
+
+// Smart risk comparison
+
+riskComparison: [
+  'Споредба на ризик',
+  'Krahasimi i rrezikut',
+  'Risk comparison'
+],
+
+riskComparisonSub: [
+  'Врз основа на објавените банкарски услови.',
+  'Bazuar në kushtet e publikuara bankare.',
+  'Based on published bank conditions.'
+],
+
+fixedProtection: [
+  'Период со фиксна камата',
+  'Periudha me interes fiks',
+  'Fixed interest protection'
+],
+
+variableExposure: [
+  'Период со променлива камата',
+  'Periudha me interes të ndryshueshëm',
+  'Variable interest exposure'
+],
+
+moreStable: [
+  'Подолг период со фиксна камата',
+  'Periudhë më e gjatë me interes fiks',
+  'Longer fixed interest protection'
+],
+
+equalProtection: [
+  'Еднаква заштита од промена на каматата',
+  'Mbrojtje e njëjtë nga ndryshimi i interesit',
+  'Equal fixed interest protection'
+],
+
+minimumRate: [
+  'Минимална каматна стапка',
+  'Norma minimale e interesit',
+  'Minimum interest rate'
+],
+
+referenceRate: [
+  'Референтна каматна стапка',
+  'Norma referente e interesit',
+  'Reference rate'
+],
+
+bankMargin: [
+  'Банкарска маржа',
+  'Marzhi bankar',
+  'Bank margin'
+],
+
+incomeLimit: [
+  'Објавен лимит на кредитна способност',
+  'Kufiri i publikuar i aftësisë kreditore',
+  'Published credit capacity limit'
+],
+
+lifeInsurance: [
+  'Животно осигурување',
+  'Sigurimi i jetës',
+  'Life insurance'
+],
+
+insuranceWith: [
+  'Со осигурување',
+  'Me sigurim',
+  'With insurance'
+],
+
+insuranceWithout: [
+  'Без осигурување',
+  'Pa sigurim',
+  'Without insurance'
+],
+
+insuranceMentioned: [
+  'Наведено во условите',
+  'Përmendet në kushte',
+  'Mentioned in conditions'
+],
+
+notSpecified: [
+  'Не е наведено',
+  'Nuk është specifikuar',
+  'Not specified'
+],
+
+paymentIncrease: [
+  'Промена на месечната рата',
+  'Ndryshimi i këstit mujor',
+  'Monthly payment change'
+],
+
+riskNotice: [
+  'Идните променливи каматни стапки не се гарантирани.',
+  'Normat e ardhshme të ndryshueshme nuk janë të garantuara.',
+  'Future variable interest rates are not guaranteed.'
+],
+
+riskUnknown: [
+  'Нема доволно информации за целосна анализа.',
+  'Nuk ka informacion të mjaftueshëm për analizë të plotë.',
+  'Insufficient information for a complete analysis.'
+],
+month: ['месец', 'muaj', 'month'],
+
+
+  } as const;
+
+
+
 export type Key = keyof typeof S;
 const I = { mk: 0, sq: 1, en: 2 } as const;
+
+
+
 
 // Values that come from the API in Macedonian
 const API: Record<string, [string, string]> = {

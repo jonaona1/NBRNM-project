@@ -138,5 +138,10 @@ export const shortBank = (s: string) => s.replace(/\s*(АД|AД|ДОО)\s+(Ск�
 export const CUR: Record<string, string> = { МКД: 'MKD', ЕУР: 'EUR', УСД: 'USD' };
 export const money = (n: number, cur?: string) =>
   Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.') + (cur ? ` ${CUR[cur] ?? cur}` : '');
-export const pct = (n: number) => n.toFixed(2).replace('.', ',') + '%';
+
+export const pct = (n: number) =>
+  n.toFixed(3)
+    .replace(/0$/, '')
+    .replace('.', ',') + '%';
+    
 export const day = (iso: string) => iso.slice(0, 10).split('-').reverse().join('.');
