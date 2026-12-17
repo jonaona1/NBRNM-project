@@ -73,9 +73,31 @@ const S = {
   hDeposit: ['Пари што ги оставаш во банка на одреден рок и добиваш камата.', 'Para që i lë në bankë për një afat dhe fiton interes.', 'Money you leave in a bank for a set time to earn interest.'],
   hTerm: ['Времето за кое треба да го вратиш кредитот.', 'Koha për të cilën duhet ta kthesh kredinë.', 'The time you have to repay the loan.'],
   tooBig: ['Износот е надвор од условите на понудата.', 'Shuma është jashtë kushteve të ofertës.', "The amount is outside this offer's limits."],
-} as const;
+
+
+
+  // Smart financial comparison
+  financialComparison: ['Финансиска споредба', 'Krahasimi financiar', 'Financial comparison'],
+  repaymentPeriod: ['Период на отплата', 'Periudha e shlyerjes', 'Repayment period'],
+  initialMonthly: ['Почетна месечна рата', 'Kësti fillestar mujor', 'Initial monthly payment'],
+  futureMonthly: ['Идна месечна рата', 'Kësti i ardhshëm mujor', 'Future monthly payment'],
+  estimatedSavings: ['Проценета заштеда', 'Kursimet e vlerësuara', 'Estimated savings'],
+  lowerEstimatedCost: ['Помал проценет трошок', 'Kosto më e ulët e vlerësuar', 'Lower estimated cost'],
+  invalidAmount: ['Внесете износ поголем од 0.', 'Shkruani një shumë më të madhe se 0.', 'Please enter an amount greater than 0.'],
+  scenarioNotice: ['Симулација на рокот. Проверете ја достапноста кај банката.', 'Simulim i afatit. Kontrolloni disponueshmërinë te banka.', 'Duration simulation. Confirm availability with the bank.'],
+  feeNotice: ['Вклучени се само внесените дополнителни трошоци.', 'Përfshihen vetëm shpenzimet shtesë të vendosura.', 'Only entered additional fees are included.'],
+  cumulativeComparison: ['Споредба на платениот износ', 'Krahasimi i shumës së paguar', 'Cumulative payment comparison'],
+  uncertainComparison: ['Идните трошоци не се сигурни.', 'Kostot e ardhshme nuk janë të sigurta.', 'Future costs are uncertain.'],
+  invalidComparison: ['Проверете ги внесените вредности.', 'Kontrolloni vlerat e vendosura.', 'Check the entered values.'],
+  } as const;
+
+
+
 export type Key = keyof typeof S;
 const I = { mk: 0, sq: 1, en: 2 } as const;
+
+
+
 
 // Values that come from the API in Macedonian
 const API: Record<string, [string, string]> = {

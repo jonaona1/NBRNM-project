@@ -22,7 +22,13 @@ near(left, 0, 0.01);
 const t = (id: number) => readTerms((loans as any[]).find((x) => x.loanId === id));
 assert.deepEqual([t(62045).fixedMonths, t(62045).laterRate], [24, 7.65]);
 assert.deepEqual([t(62193).fixedMonths, t(62193).laterRate], [60, 5.0 + 0]);
-assert.equal(t(62184).incomplete, true); assert.equal(t(62042).incomplete, false);
+
+assert.equal(t(62184).incomplete, false);
+assert.equal(t(62184).fixedMonths, 60);
+near(t(62184).laterRate!, 5.019, 0.000001);
+
+assert.equal(t(62042).incomplete, false);
+
 const all = loans as any[]; const need = { goal: 'car' as const, cur: 'МКД', amount: 600000, months: 60, salary: true, budget: 12000 };
 const car = matchLoans(all, need); assert(car.offers.length >= 2 && !car.over); assert(car.offers.every((o) => o.highest <= 12000 && o.loan.maxAmount >= 600000 && /автомобил|возил/i.test(o.loan.additionalData)));
 assert(matchLoans(all, { ...need, budget: 5000 }).over); assert(matchLoans(all, { ...need, salary: false }).offers.every((o) => o.loan.incomeTypeDescription === 'Друга банка'));
@@ -146,4 +152,54 @@ assert.throws(() =>
 
 console.log('PASS: Invalid input validation');
 
+
+
+
+// Test 9: Real Halkbank loan from National Bank data
+
+const halkTerms = t(62184);
+
+// Verify interest rate interpretation
+assert.equal(halkTerms.rate, 3);
+assert.equal(halkTerms.fixedMonths, 60);
+near(halkTerms.laterRate!, 5.019, 0.000001);
+assert.equal(halkTerms.incomplete, false);
+
+// Calculate a 50,000 EUR loan for 20 years
+const halkResult = summary(50000, 240, halkTerms);
+
+// Verify financial calculations
+near(halkResult.monthly, 277);
+near(halkResult.laterMonthly!, 318);
+near(halkResult.cost, 23866);
+near(halkResult.total, 73866);
+
+// Verify final balance
+near(halkResult.plan[240].balance, 0, 0.01);
+
+console.log('PASS: Halkbank interest rate parsing');
+console.log('PASS: Halkbank initial monthly payment');
+console.log('PASS: Halkbank future monthly payment');
+console.log('PASS: Halkbank total repayment');
+console.log('PASS: Halkbank final balance');
+
+
+// Test 10: Real TTK housing loan
+
+const ttkTerms = t(62053);
+
+assert.equal(ttkTerms.rate, 3.3);
+assert.equal(ttkTerms.fixedMonths, 120);
+near(ttkTerms.laterRate!, 5.096, 0.000001);
+assert.equal(ttkTerms.incomplete, false);
+
+const ttkResult = summary(50000, 240, ttkTerms);
+
+near(ttkResult.monthly, 285);
+near(ttkResult.laterMonthly!, 310);
+near(ttkResult.total, 71364);
+near(ttkResult.plan[240].balance, 0, 0.01);
+
+console.log('PASS: TTK real interest rate parsing');
+console.log('PASS: TTK financial calculations');
 console.log('ALL SMART COMPARISON TESTS PASSED');
