@@ -1,30 +1,30 @@
-
+﻿
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { FlatList, Modal, Pressable, Text, View } from 'react-native';
 import Slider from '@react-native-community/slider';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { CUR, Loan, money, pct, shortBank, useData } from '../../lib/data';
-import { crossover, lead } from '../../lib/finance';
-import { compareFinancial } from '../../lib/comparison';
-import { useI18n } from '../../lib/i18n';
-import { byTotalCost, isBullet, readTerms } from '../../lib/terms';
-import { Chart } from '../../ui/Chart';
+import { CUR, Loan, money, pct, shortBank, useData } from '../lib/data';
+import { crossover, lead } from '../lib/finance';
+import { compareFinancial } from '../lib/comparison';
+import { useI18n } from '../lib/i18n';
+import { byTotalCost, isBullet, readTerms } from '../lib/terms';
+import { Chart } from '../ui/Chart';
 import {
   Badge, Body, C, Card, H, Icon,
   Note, NumberField, P, Screen
-} from '../../ui/kit';
-import { LoanCard } from '../../ui/offers';
-import { compareOverTime } from '../../lib/timeComparison';
-import { compareRisk } from '../../lib/riskComparison';
+} from '../ui/kit';
+import { LoanCard } from '../ui/offers';
+import { compareOverTime } from '../lib/timeComparison';
+import { compareRisk } from '../lib/riskComparison';
 
 
 const defaultAmount = (a: Loan, b: Loan) =>
   Math.min(
     a.maxAmount,
     b.maxAmount,
-    a.currencyDescription === 'МКД' ? 600000 : 50000
+    a.currencyDescription === 'ÐœÐšÐ”' ? 600000 : 50000
   );
 
 const similar = (a: Loan, b: Loan) =>
@@ -39,7 +39,7 @@ const example = (all: Loan[]): [Loan, Loan] | null => {
   for (const a of all) {
     if (
       !readTerms(a).fixedMonths ||
-      a.currencyDescription !== 'МКД' ||
+      a.currencyDescription !== 'ÐœÐšÐ”' ||
       a.isLoanSecured
     ) continue;
 
@@ -47,7 +47,7 @@ const example = (all: Loan[]): [Loan, Loan] | null => {
       similar(a, x) &&
       !x.isLoanSecured &&
       x.deadlineMonths === a.deadlineMonths &&
-      x.interesetRateTypeDescription === 'Фиксна' &&
+      x.interesetRateTypeDescription === 'Ð¤Ð¸ÐºÑÐ½Ð°' &&
       x.nominalInterestRate > a.nominalInterestRate &&
       x.nominalInterestRate < a.nominalInterestRate + 0.6 &&
       x.totalCostRate < a.totalCostRate &&
@@ -155,7 +155,7 @@ export default function Compare() {
           : Math.min(
               pair[0].maxAmount,
               pair[1].maxAmount,
-              pair[0].currencyDescription === 'МКД'
+              pair[0].currencyDescription === 'ÐœÐšÐ”'
                 ? 600000
                 : 50000
             )
@@ -258,8 +258,8 @@ export default function Compare() {
   const uncertain =
     termsA.incomplete ||
     termsB.incomplete ||
-    a.interesetRateTypeDescription === 'Варијабилна' ||
-    b.interesetRateTypeDescription === 'Варијабилна' ||
+    a.interesetRateTypeDescription === 'Ð’Ð°Ñ€Ð¸Ñ˜Ð°Ð±Ð¸Ð»Ð½Ð°' ||
+    b.interesetRateTypeDescription === 'Ð’Ð°Ñ€Ð¸Ñ˜Ð°Ð±Ð¸Ð»Ð½Ð°' ||
     (termsA.fixedMonths != null && months > termsA.fixedMonths) ||
     (termsB.fixedMonths != null && months > termsB.fixedMonths);
 
@@ -354,7 +354,7 @@ const riskComparison = (() => {
         ? Math.min(
             first.maxAmount,
             second.maxAmount,
-            first.currencyDescription === 'МКД' ? 600000 : 50000
+            first.currencyDescription === 'ÐœÐšÐ”' ? 600000 : 50000
           )
         : Math.min(previous, first.maxAmount, second.maxAmount)
     );
@@ -437,7 +437,7 @@ const riskComparison = (() => {
           fontSize: 16,
           fontWeight: '700'
         }}>
-          {r ? money(r.monthly, cur) : '—'}
+          {r ? money(r.monthly, cur) : 'â€”'}
         </Text>
 
         <P style={{ fontSize: 12 }}>
@@ -451,19 +451,19 @@ const riskComparison = (() => {
         }}>
           {r?.laterMonthly != null
             ? money(r.laterMonthly, cur)
-            : '—'}
+            : 'â€”'}
         </Text>
 
         <P style={{ fontSize: 12 }}>{t('interest')}</P>
 
         <Text style={{ color: C.ink, fontWeight: '700' }}>
-          {r ? money(r.interest, cur) : '—'}
+          {r ? money(r.interest, cur) : 'â€”'}
         </Text>
 
         <P style={{ fontSize: 12 }}>{t('fee')}</P>
 
         <Text style={{ color: C.ink, fontWeight: '700' }}>
-          {r ? money(r.fee, cur) : '—'}
+          {r ? money(r.fee, cur) : 'â€”'}
         </Text>
 
         <P style={{ fontSize: 12 }}>{t('total')}</P>
@@ -473,11 +473,11 @@ const riskComparison = (() => {
           fontSize: 18,
           fontWeight: '800'
         }}>
-          {r ? money(r.total, cur) : '—'}
+          {r ? money(r.total, cur) : 'â€”'}
         </Text>
 
         <P style={{ fontSize: 12 }}>
-          СВТ {pct(l.totalCostRate)}
+          Ð¡Ð’Ð¢ {pct(l.totalCostRate)}
         </P>
 
         <P style={{ fontSize: 12 }}>
@@ -766,7 +766,7 @@ const riskComparison = (() => {
             fontSize: 16
           }}>
             {shortBank(fromBank.bankDescription)}
-            {' → '}
+            {' â†’ '}
             {shortBank(toBank.bankDescription)}
           </Text>
         </View>
@@ -974,7 +974,7 @@ const riskComparison = (() => {
               fontWeight: '800'
             }}>
               {money(bank.initialMonthly!, cur)}
-              {' → '}
+              {' â†’ '}
               {money(bank.futureMonthly!, cur)}
             </Text>
 
@@ -1154,3 +1154,4 @@ const riskComparison = (() => {
     </Screen>
   );
 }
+
