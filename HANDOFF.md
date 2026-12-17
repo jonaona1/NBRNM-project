@@ -6,7 +6,7 @@ Written Thursday 17 December 2026, 11:00. Read this whole file before changing a
 
 | | |
 |---|---|
-| Project folder | `C:\Users\Lenovo\NBRNM-project` |
+| Project folder | `C:\Users\Lenovo\Downloads\NBRNM-project` |
 | GitHub | `https://github.com/jonaona1/NBRNM-project.git`. This is the only repo. The project folder is a clone of it |
 | Team | Jona (code), Esra (APK and testing), Sanie (design and pitch) |
 | Final app due | **Friday 18 December, 12:00** |
