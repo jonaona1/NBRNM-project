@@ -7,6 +7,5 @@ export default function About() {
   return <Screen title={t('about')} onBack={() => router.back()}><Body>
     <Card><H>Sporedi Smart</H><P>{t('aboutText')}</P></Card>
     <Card><H>{t('important')}</H>{(['imp1', 'imp2', 'imp3', 'info4'] as const).map((k) => <P key={k}>{t(k)}</P>)}</Card>
-    <Card><H>{t('howColours')}</H><P>{t('coloursText')}</P></Card>
   </Body></Screen>;
 }

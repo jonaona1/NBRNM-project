@@ -42,7 +42,7 @@ const a = summary(safe, years * 12, safeTerms);
 const early = payoff(safe, years * 12, safeTerms, fast * 12, fee);
   const track = { minimumTrackTintColor: C.blue, maximumTrackTintColor: C.sky, thumbTintColor: C.deep, step: 1, style: { height: 44 } };
   return (
-    <Screen title={t('calc')}>
+    <Screen title={t('tabEarly')}>
       <Body>
         {loan && <Card onPress={() => router.push({ pathname: '/loan/[id]', params: { id: loan.loanId } })}><H>{shortBank(loan.bankDescription)}</H><P>{t('byRate')} {pct(loan.nominalInterestRate)}{own?.fixedMonths ? `, ${pct(own.laterRate!)} ${t('after')} ${own.fixedMonths / 12} ${t('years')}` : ''}</P></Card>}
         <Card>

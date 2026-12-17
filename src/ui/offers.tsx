@@ -4,10 +4,8 @@ import { Text } from './text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CUR, day, Deposit, Loan, money, pct, shortBank, useData } from '../lib/data';
 import { isExpired } from '../lib/match';
-import { loanLevel, typicalSvt } from '../lib/level';
 import { Key, useI18n } from '../lib/i18n';
 import { byTotalCost, needsDeposit, readTerms } from '../lib/terms';
-import { LevelTag } from './Level';
 import { Badge, Button, C, Card, Chip, H, Icon, P, R } from './kit';
 
 export const DataBar = () => {
@@ -65,7 +63,7 @@ export const Important = ({ kind }: { kind: 'loan' | 'deposit' }) => {
 };
 
 export const LoanCard = ({ loan, onPress }: { loan: Loan; onPress: () => void }) => {
-  const { t, v } = useI18n(); const { loans } = useData(); const terms = readTerms(loan); const typical = useMemo(() => typicalSvt(loans, loan), [loans, loan]);
+  const { t, v } = useI18n(); const terms = readTerms(loan);
   return (
     <Card onPress={onPress}>
       <Head bank={loan.bankDescription} sub={v(loan.loanTypeDescription)} rate={pct(loan.totalCostRate)} rateLabel={t('byCost')} />
@@ -74,7 +72,6 @@ export const LoanCard = ({ loan, onPress }: { loan: Loan; onPress: () => void })
         <Cell wide label={t('maxAmount')} value={money(loan.maxAmount, loan.currencyDescription)} />
         <Cell label={t('maxTerm')} value={`${loan.deadlineMonths} ${t('mo')}`} />
       </View>
-      {typical && !needsDeposit(loan) ? <LevelTag kind="loan" level={loanLevel(loan.totalCostRate, typical)} /> : null}
       {needsDeposit(loan) && <Text style={warn}>{t('needsDeposit')}</Text>}
       {(terms.fixedMonths && terms.laterRate! > terms.rate) ? <Text style={warn}>{pct(terms.laterRate!)} {t('after')} {terms.fixedMonths / 12} {t('years')}</Text> : null}
       <Foot info={loan.additionalData} time={loan.timestamp} url={loan.urlLoan} />
@@ -167,16 +164,13 @@ const months = kind === 'loan'
           <Pressable onPress={() => setOpen(true)} accessibilityRole="button" style={{ flexDirection: 'row', gap: 8, alignItems: 'center', backgroundColor: C.blue, borderRadius: R.sm, paddingHorizontal: 14, height: 36 }}>
             <Icon name="filter" color="#fff" size={18} /><Text style={{ color: '#fff', fontWeight: '600', fontSize: 15 }}>{t('filter')}{active ? ` (${active})` : ''}</Text>
           </Pressable>
-          {groups[0].options.map((o) => <Chip key={o.value} label={o.label} on={f.cur === o.value} onPress={() => pick('cur', o.value)} />)}
         </ScrollView>
       </View>
       <FlatList data={shown} keyExtractor={(x) => String(id(x))} renderItem={({ item }) => render(item)} contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 32 }}
         ListHeaderComponent={<View style={{ gap: 4 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <P style={{ flex: 1, fontWeight: '600', color: C.ink }}>{shown.length} {t('offers')}</P>
-            <Pressable onPress={() => setOpen(true)} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('sort')} style={{ flexShrink: 1 }}>
-              <Text style={{ color: C.blue, fontSize: 12, fontWeight: '600' }} numberOfLines={1}>{t('sort')}: {t(current[1])} {arrow}</Text>
-            </Pressable>
+            <Text style={{ flexShrink: 1, color: C.soft, fontSize: 12, fontWeight: '600' }} numberOfLines={1}>{t('sort')}: {t(current[1])} {arrow}</Text>
           </View>
           <DataBar /></View>}
         ListFooterComponent={<Important kind={kind} />}

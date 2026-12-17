@@ -9,18 +9,17 @@ import { Text } from '../../ui/text';
 
 export default function Home() {
   const { t, lang, setLang } = useI18n(); const { loans, deposits } = useData(); const top = useSafeAreaInsets().top;
-  const main = (icon: IconName, title: string, sub: string, count: number, kind: 'loan' | 'deposit') => (
-    <Pressable onPress={() => router.navigate({ pathname: '/offers', params: { kind } })} accessibilityRole="button" style={({ pressed }) => ({ flex: 1, backgroundColor: pressed ? C.pale : '#fff', borderRadius: R.md, borderWidth: 1, borderColor: C.line, borderTopWidth: 3, borderTopColor: C.blue, padding: 14, gap: 4 })}>
-      <Icon name={icon} size={32} />
-      <Text style={{ color: C.ink, fontSize: 17, fontWeight: '600', marginTop: 8 }}>{title}</Text>
-      <Text style={{ color: C.soft, fontSize: 12, lineHeight: 17 }}>{sub}</Text>
-      <Text style={{ color: C.blue, fontSize: 12, fontWeight: '600', marginTop: 4 }}>{count} {t('offers')}</Text>
+  // One big button per tab
+  const go = (icon: IconName, title: string, sub: string, path: Href) => (
+    <Pressable key={title} onPress={() => router.navigate(path)} accessibilityRole="button" style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: pressed ? C.pale : '#fff', borderRadius: R.md, borderWidth: 1, borderColor: C.line, borderLeftWidth: 3, borderLeftColor: C.blue, padding: 16 })}>
+      <Icon name={icon} size={30} />
+      <View style={{ flex: 1, gap: 3 }}>
+        <Text style={{ color: C.ink, fontSize: 16, fontWeight: '600' }}>{title}</Text>
+        <Text style={{ color: C.soft, fontSize: 12, lineHeight: 17 }}>{sub}</Text>
+      </View>
+      <Icon name="next" size={16} color={C.gold} />
     </Pressable>
   );
-  const steps: [string, string, Href][] = [
-    [t('finder'), t('finderSub'), '/finder'], [t('allBanks'), t('allBanksSub'), '/banks'],
-    [t('versus'), t('versusSub'), '/compare'], [t('early'), t('earlySub'), '/calculator'],
-  ];
   return (
     <ScrollView style={{ backgroundColor: C.bg }} contentContainerStyle={{ paddingBottom: 28 }}>
       <View style={{ backgroundColor: C.deep, paddingTop: top + 12, paddingHorizontal: 16, paddingBottom: 22, borderBottomWidth: 2, borderBottomColor: C.gold }}>
@@ -39,32 +38,19 @@ export default function Home() {
       </View>
 
       <View style={{ paddingHorizontal: 16, paddingTop: 16, gap: 10 }}>
-        <View style={{ flexDirection: 'row', gap: 10 }}>
-          {main('loan', t('loans'), t('borrow'), loans.length, 'loan')}{main('deposit', t('deposits'), t('save'), deposits.length, 'deposit')}
-        </View>
-
-        <Section>{t('guide')}</Section>
-        <Card style={{ padding: 0, gap: 0 }}>
-          {steps.map(([title, sub, path], i) => (
-            <Pressable key={title} onPress={() => router.navigate(path)} accessibilityRole="button" style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderTopWidth: i ? 1 : 0, borderTopColor: C.line, backgroundColor: pressed ? C.pale : 'transparent' })}>
-              <Text style={{ color: '#9A7B3A', fontSize: 15, fontWeight: '700', width: 22 }}>{i + 1}</Text>
-              <View style={{ flex: 1, gap: 2 }}><H>{title}</H><P>{sub}</P></View>
-              <Icon name="next" size={16} color={C.blue} />
-            </Pressable>
-          ))}
-        </Card>
+        {go('search', t('tabSearch'), `${t('searchSub')} ${loans.length} ${t('loans').toLowerCase()}, ${deposits.length} ${t('deposits').toLowerCase()}.`, '/search')}
+        {go('calc', t('tabEarly'), t('earlyQ'), '/early')}
+        {go('trend', t('tabTime'), t('timeQ'), '/time')}
 
         <Section>{t('aboutPlatform')}</Section>
         <Card>
           {([['whatQ', 'whatA'], ['howQ', 'howA'], ['whoQ', 'whoA']] as const).map(([q, a]) => (
             <View key={q} style={{ gap: 3 }}><H>{t(q)}</H><P>{t(a)}</P></View>
           ))}
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 20, borderTopWidth: 1, borderTopColor: C.line, paddingTop: 12 }}>
-            {([['learn', '/learn'], ['important', '/about']] as const).map(([k, path]) => (
-              <Pressable key={k} onPress={() => router.push(path)} hitSlop={8} accessibilityRole="link"><Text style={{ color: C.blue, fontSize: 13, fontWeight: '600', textDecorationLine: 'underline' }}>{t(k)}</Text></Pressable>
-            ))}
-          </View>
         </Card>
+        <Pressable onPress={() => router.push('/about')} hitSlop={8} accessibilityRole="link" style={{ alignSelf: 'flex-start', paddingVertical: 4 }}>
+          <Text style={{ color: C.blue, fontSize: 13, fontWeight: '600', textDecorationLine: 'underline' }}>{t('about')}</Text>
+        </Pressable>
         <DataBar />
       </View>
     </ScrollView>

@@ -8,7 +8,7 @@ export default function Offers() {
   const { loans, deposits } = useData(); const { t } = useI18n();
   const kind = useLocalSearchParams<{ kind?: string }>().kind === 'deposit' ? 'deposit' : 'loan';
   return (
-    <Screen title={t('navOffers')}>
+    <Screen title={t('tabSearch')}>
       <Segment options={[['loan', t('loans')], ['deposit', t('deposits')]]} value={kind} onChange={(k) => router.setParams({ kind: k })} />
       {kind === 'loan'
         ? <OfferList key="loan" items={loans} kind="loan" id={(x) => x.loanId} render={(x) => <LoanCard loan={x} onPress={() => router.push({ pathname: '/loan/[id]', params: { id: x.loanId } })} />} />
