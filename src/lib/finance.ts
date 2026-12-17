@@ -1,4 +1,6 @@
 // All loan and deposit maths lives here. Results are estimates.
+import type { Loan } from './data';
+import { readTerms } from './terms';
 export type Terms = { rate: number; fixedMonths?: number; laterRate?: number; fee?: number };
 export type Point = { month: number; balance: number; paid: number };
 
@@ -89,4 +91,27 @@ export const feeFromSvt = (amount: number, months: number, t: Terms, svt: number
   let pv = 0;
   for (let i = 1; i <= months; i++) pv += (plan[i].paid - plan[i - 1].paid) / Math.pow(1 + j, i);
   return Math.max(0, amount - pv);
+};
+
+/**
+ * One-time upfront cost F hidden in an offer's published SVT, for a loan of `months`.
+ * SVT is an effective yearly rate, so the monthly rate is j = (1 + SVT/100)^(1/12) - 1.
+ * F is the cost for which you get (amount - F) today and pay the planned instalments (with readTerms'
+ * rate change), and those cash flows have exactly the published SVT. Found by bisection on F:
+ * the value of the flows at j falls as F grows, and is zero at the answer.
+ * Returns 0 when the SVT is not above the nominal rate's own effective rate, or there is no answer.
+ */
+export const estimateFee = (loan: Loan, amount: number, months: number) => {
+  const svt = loan.totalCostRate;
+  if (!(amount > 0) || !(months > 0) || !Number.isFinite(svt) || svt <= 0) return 0;
+  const t = readTerms(loan);
+  const plan = schedule(amount, months, { ...t, fee: 0 });
+  const j = Math.pow(1 + svt / 100, 1 / 12) - 1;
+  let pv = 0;
+  for (let i = 1; i <= months; i++) pv += (plan[i].paid - plan[i - 1].paid) / Math.pow(1 + j, i);
+  const value = (fee: number) => amount - fee - pv; // value of the flows at the SVT rate
+  if (value(0) <= 0) return 0; // SVT at or below the nominal rate: no hidden costs
+  let lo = 0, hi = amount;
+  for (let k = 0; k < 60; k++) { const mid = (lo + hi) / 2; value(mid) > 0 ? (lo = mid) : (hi = mid); }
+  return (lo + hi) / 2;
 };

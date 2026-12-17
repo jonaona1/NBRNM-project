@@ -16,7 +16,9 @@ export const compareOverTime = (
   amount: number,
   maxMonths: number,
   termsA: Terms,
-  termsB: Terms
+  termsB: Terms,
+  /** Optional: a different one-time fee for each loan length (e.g. estimated from SVT). */
+  feesAt?: (months: number) => { A: number; B: number }
 ) => {
   if (!Number.isFinite(amount) || amount <= 0) {
     throw new Error('Invalid loan amount');
@@ -30,11 +32,12 @@ export const compareOverTime = (
 
   // Recalculate the loan for every repayment period
   for (let months = 1; months <= maxMonths; months++) {
+    const fees = feesAt?.(months);
     const result = compareFinancial(
       amount,
       months,
-      termsA,
-      termsB
+      fees ? { ...termsA, fee: fees.A } : termsA,
+      fees ? { ...termsB, fee: fees.B } : termsB
     );
 
     results.push({
