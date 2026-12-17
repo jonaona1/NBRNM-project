@@ -1,3 +1,9 @@
+import {
+  getLoanDeadlines,
+  getDepositDeadlines,
+  getIncomeTypes,
+  IncomeType
+} from './api';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, ReactNode, useCallback, useContext, useEffect, useState } from 'react';
 import savedDeposits from '../data/deposit.json';
@@ -20,7 +26,15 @@ export type Deposit = {
   additionalData: string; urlDeposit: string; timestamp: string;
 };
 type Source = 'loading' | 'live' | 'saved';
-type Store = { loans: Loan[]; deposits: Deposit[]; source: Source; reload: () => void };
+type Store = {
+  loans: Loan[];
+  deposits: Deposit[];
+  source: Source;
+  reload: () => void;
+  loanDeadlines: number[];
+  depositDeadlines: number[];
+  incomeTypes: IncomeType[];
+};
 
 async function load<T>(name: string): Promise<T[]> {
   const stop = new AbortController();
@@ -40,24 +54,84 @@ async function load<T>(name: string): Promise<T[]> {
 const Ctx = createContext<Store>(null as any);
 export const useData = () => useContext(Ctx);
 
+
 export function DataProvider({ children }: { children: ReactNode }) {
-  const [data, setData] = useState({ loans: savedLoans as Loan[], deposits: savedDeposits as Deposit[] });
+  const [data, setData] = useState({
+    loans: savedLoans as Loan[],
+    deposits: savedDeposits as Deposit[]
+  });
+
   const [source, setSource] = useState<Source>('loading');
+
+  // New API states
+  const [loanDeadlines, setLoanDeadlines] = useState<number[]>([]);
+  const [depositDeadlines, setDepositDeadlines] = useState<number[]>([]);
+  const [incomeTypes, setIncomeTypes] = useState<IncomeType[]>([]);
+
+  // Load loans and deposits
   const reload = useCallback(async () => {
     setSource('loading');
+
     try {
-      const [loans, deposits] = await Promise.all([load<Loan>('loan'), load<Deposit>('deposit')]);
+      const [loans, deposits] = await Promise.all([
+        load<Loan>('loan'),
+        load<Deposit>('deposit')
+      ]);
+
       setData({ loans, deposits });
       setSource('live');
-      AsyncStorage.setItem('offers', JSON.stringify({ loans, deposits })).catch(() => {});
+
+      AsyncStorage.setItem(
+        'offers',
+        JSON.stringify({ loans, deposits })
+      ).catch(() => {});
+
     } catch (e) {
       console.log('API not available, using saved data:', e);
-      try { const s = await AsyncStorage.getItem('offers'); if (s) setData(JSON.parse(s)); } catch {}
+
+      try {
+        const s = await AsyncStorage.getItem('offers');
+        if (s) setData(JSON.parse(s));
+      } catch {}
+
       setSource('saved');
     }
   }, []);
-  useEffect(() => { reload(); }, [reload]);
-  return <Ctx.Provider value={{ ...data, source, reload }}>{children}</Ctx.Provider>;
+
+  // Load existing APIs
+  useEffect(() => {
+    reload();
+  }, [reload]);
+
+  // Load the three new APIs
+  useEffect(() => {
+    getLoanDeadlines()
+      .then(setLoanDeadlines)
+      .catch(e => console.log('Loan deadlines error:', e));
+
+    getDepositDeadlines()
+      .then(setDepositDeadlines)
+      .catch(e => console.log('Deposit deadlines error:', e));
+
+    getIncomeTypes()
+      .then(setIncomeTypes)
+      .catch(e => console.log('Income types error:', e));
+  }, []);
+
+  return (
+    <Ctx.Provider
+      value={{
+        ...data,
+        source,
+        reload,
+        loanDeadlines,
+        depositDeadlines,
+        incomeTypes
+      }}
+    >
+      {children}
+    </Ctx.Provider>
+  );
 }
 
 export const shortBank = (s: string) => s.replace(/\s*(АД|AД|ДОО)\s+(Скопје|Битола)$/u, '').replace(/\s+-\s+Скопје$/, '');
