@@ -5,6 +5,7 @@ import loans from '../data/loan.json';
 import { crossover, lead, payment, schedule, summary } from './finance';
 import { isExpired, matchDeposits, matchLoans } from './match';
 import { readTerms } from './terms';
+import { compareOverTime } from './timeComparison';
 
 const near = (a: number, b: number, tol = 1) => assert(Math.abs(a - b) <= tol, `${a} is not ${b}`);
 near(payment(600000, 6, 120), 6661.23);
@@ -202,4 +203,91 @@ near(ttkResult.plan[240].balance, 0, 0.01);
 
 console.log('PASS: TTK real interest rate parsing');
 console.log('PASS: TTK financial calculations');
+
+
+
+// ==========================================
+// AUTOMATIC TIME COMPARISON TESTS
+// ==========================================
+
+// Test 11: Cheaper bank changes over time
+
+const timeResult = compareOverTime(
+  600000,
+  120,
+  { rate: 4, fixedMonths: 24, laterRate: 7 },
+  { rate: 5 }
+);
+
+assert.equal(timeResult.results.length, 120);
+assert.equal(timeResult.results[23].winner, 'A');
+assert.equal(timeResult.results[119].winner, 'B');
+assert(timeResult.switches.length > 0);
+
+console.log('PASS: Automatic time comparison');
+console.log('Switching points:', timeResult.switches);
+
+
+// Test 12: Same bank remains cheaper
+
+const stableResult = compareOverTime(
+  600000,
+  120,
+  { rate: 4 },
+  { rate: 5 }
+);
+
+assert(stableResult.results.every(r => r.winner === 'A'));
+assert.equal(stableResult.switches.length, 0);
+
+console.log('PASS: Consistent cheaper bank');
+
+
+// Test 13: Equal bank offers
+
+const equalTime = compareOverTime(
+  600000,
+  60,
+  { rate: 5 },
+  { rate: 5 }
+);
+
+assert(equalTime.results.every(r => r.winner === 'equal'));
+assert.equal(equalTime.switches.length, 0);
+
+console.log('PASS: Equal offers over time');
+
+
+// Test 14: Maximum repayment period
+
+const limitedTime = compareOverTime(
+  100000,
+  84,
+  { rate: 4 },
+  { rate: 5 }
+);
+
+assert.equal(limitedTime.results.length, 84);
+
+assert(
+  limitedTime.selectedResults.every(r => r.months <= 84)
+);
+
+console.log('PASS: Maximum repayment period');
+
+
+// Test 15: Invalid input
+
+assert.throws(() =>
+  compareOverTime(0, 120, { rate: 4 }, { rate: 5 })
+);
+
+assert.throws(() =>
+  compareOverTime(600000, 0, { rate: 4 }, { rate: 5 })
+);
+
+console.log('PASS: Time comparison input validation');
+console.log('ALL TIME COMPARISON TESTS PASSED');
+
+
 console.log('ALL SMART COMPARISON TESTS PASSED');

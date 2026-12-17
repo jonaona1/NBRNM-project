@@ -16,6 +16,7 @@ import {
   Note, NumberField, P, Screen
 } from '../../ui/kit';
 import { LoanCard } from '../../ui/offers';
+import { compareOverTime } from '../../lib/timeComparison';
 
 
 const defaultAmount = (a: Loan, b: Loan) =>
@@ -187,6 +188,23 @@ export default function Compare() {
   const maxAmount = Math.min(a.maxAmount, b.maxAmount);
   const cur = a.currencyDescription;
 
+  const formatDuration = (months: number) => {
+  const years = Math.floor(months / 12);
+  const remaining = months % 12;
+
+  const parts: string[] = [];
+
+  if (years > 0) {
+    parts.push(`${years} ${t(years === 1 ? 'year' : 'years')}`);
+  }
+
+  if (remaining > 0) {
+    parts.push(`${remaining} ${t('months')}`);
+  }
+
+  return parts.join(' ');
+};
+
   const changeCurrency = (currency: string) => {
   if (currency === cur) return;
 
@@ -272,6 +290,23 @@ export default function Compare() {
     : [];
 
   const turn = line.length ? crossover(line) : null;
+
+  const timeComparison = (() => {
+  if (!result || !validAmount || !validFees) {
+    return null;
+  }
+
+  try {
+    return compareOverTime(
+      amount,
+      maxMonths,
+      { ...termsA, fee: fees[0] },
+      { ...termsB, fee: fees[1] }
+    );
+  } catch {
+    return null;
+  }
+})();
 
   const pickList = loans.filter(l =>
     slot === 1
@@ -591,6 +626,156 @@ export default function Compare() {
           <Note warn>{t('invalidComparison')}</Note>
         )}
 
+
+{timeComparison && (
+  <Card>
+    <H>{t('timeComparison')}</H>
+
+    <P>{t('timeComparisonSub')}</P>
+
+    <View style={{
+      backgroundColor: C.bg,
+      borderRadius: 12,
+      padding: 10,
+      gap: 12
+    }}>
+
+      {timeComparison.selectedResults.map(row => {
+        const bank =
+          row.winner === 'A'
+            ? a
+            : row.winner === 'B'
+              ? b
+              : null;
+
+        return (
+          <View
+            key={row.months}
+            style={{
+              borderBottomWidth: 1,
+              borderBottomColor: C.line,
+              paddingBottom: 12,
+              gap: 6
+            }}
+          >
+            <Text style={{
+              color: C.deep,
+              fontSize: 16,
+              fontWeight: '800'
+            }}>
+              {formatDuration(row.months)}
+            </Text>
+
+            <View style={{
+              flexDirection: 'row',
+              justifyContent: 'space-between',
+              gap: 8
+            }}>
+              <View style={{ flex: 1 }}>
+                <P>{shortBank(a.bankDescription)}</P>
+
+                <Text style={{
+                  color: C.ink,
+                  fontWeight: '700'
+                }}>
+                  {money(row.totalA, cur)}
+                </Text>
+              </View>
+
+              <View style={{ flex: 1 }}>
+                <P>{shortBank(b.bankDescription)}</P>
+
+                <Text style={{
+                  color: C.ink,
+                  fontWeight: '700'
+                }}>
+                  {money(row.totalB, cur)}
+                </Text>
+              </View>
+            </View>
+
+            <View style={{
+              backgroundColor: '#fff',
+              borderRadius: 8,
+              padding: 8
+            }}>
+              <Text style={{
+                color: C.deep,
+                fontWeight: '700'
+              }}>
+                {bank
+                  ? `${t('cheaperBank')}: ${
+                      shortBank(bank.bankDescription)
+                    }`
+                  : t('same')}
+              </Text>
+
+              {bank && (
+                <P>
+                  {t('estimatedSavings')}:{' '}
+                  {money(row.difference, cur)}
+                </P>
+              )}
+            </View>
+          </View>
+        );
+      })}
+    </View>
+
+    {timeComparison.switches.map(point => {
+      const fromBank = point.from === 'A' ? a : b;
+      const toBank = point.to === 'A' ? a : b;
+
+      return (
+        <View
+          key={point.month}
+          style={{
+            backgroundColor: C.bg,
+            borderColor: C.line,
+            borderWidth: 1,
+            borderRadius: 12,
+            padding: 12,
+            gap: 6
+          }}
+        >
+          <H>{t('switchingPoint')}</H>
+
+          <P>
+
+           {t('fromPeriod')} {formatDuration(point.month)}
+
+          </P>
+
+          <Text style={{
+            color: C.deep,
+            fontWeight: '800',
+            fontSize: 16
+          }}>
+            {shortBank(fromBank.bankDescription)}
+            {' → '}
+            {shortBank(toBank.bankDescription)}
+          </Text>
+        </View>
+      );
+    })}
+
+    <Note warn>{t('timeUncertainty')}</Note>
+
+    <P style={{ fontSize: 12 }}>
+      {t('scenarioNotice')}
+    </P>
+
+    <P style={{ fontSize: 12 }}>
+      {t('feeNotice')}
+    </P>
+
+    <P style={{ fontSize: 12 }}>
+      {t('estimate')}
+    </P>
+  </Card>
+)}
+
+
         {result && winner && (
           <Card>
             <H>{t('cumulativeComparison')}</H>
@@ -609,7 +794,7 @@ export default function Compare() {
             />
 
             <P style={{ fontSize: 12 }}>
-              {months} {t('months')}. {t('estimate')}
+              {formatDuration(months)}. {t('estimate')}
             </P>
           </Card>
         )}

@@ -43,12 +43,12 @@ export const compareFinancial = (
 
   const difference = Math.abs(A.total - B.total);
 
-  const winner =
-    difference < 1
-      ? 'equal'
-      : A.total < B.total
-        ? 'A'
-        : 'B';
+  const winner: 'A' | 'B' | 'equal' =
+  difference < 1
+    ? 'equal'
+    : A.total < B.total
+      ? 'A'
+      : 'B';
 
   return {
     A: {

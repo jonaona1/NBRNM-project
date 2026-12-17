@@ -89,6 +89,40 @@ const S = {
   cumulativeComparison: ['Споредба на платениот износ', 'Krahasimi i shumës së paguar', 'Cumulative payment comparison'],
   uncertainComparison: ['Идните трошоци не се сигурни.', 'Kostot e ardhshme nuk janë të sigurta.', 'Future costs are uncertain.'],
   invalidComparison: ['Проверете ги внесените вредности.', 'Kontrolloni vlerat e vendosura.', 'Check the entered values.'],
+
+
+
+timeComparison: [
+  'Споредба според период',
+  'Krahasimi sipas periudhës',
+  'Smart time comparison'
+],
+timeComparisonSub: [
+  'Споредете ги трошоците за различни периоди на отплата.',
+  'Krahasoni kostot për periudha të ndryshme të shlyerjes.',
+  'Compare costs across different repayment periods.'
+],
+cheaperBank: [
+  'Поевтина банка',
+  'Banka më e lirë',
+  'Cheaper bank'
+],
+switchingPoint: [
+  'Промена на поевтината банка',
+  'Ndryshimi i bankës më të lirë',
+  'Cheaper bank changes'
+],
+fromPeriod: [
+  'Од период од',
+  'Nga periudha prej',
+  'From a repayment period of'
+],
+timeUncertainty: [
+  'Проценките зависат од идните каматни стапки и трошоци.',
+  'Vlerësimet varen nga normat e ardhshme të interesit dhe kostot.',
+  'Estimates depend on future interest rates and costs.'
+],
+
   } as const;
 
 
