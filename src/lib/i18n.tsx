@@ -5,6 +5,16 @@ export type Lang = 'mk' | 'sq' | 'en';
 // [Macedonian, Albanian, English]
 const S = {
   navOffers: ['Понуди', 'Ofertat', 'Offers'], maxTerm: ['Макс. рок', 'Afati maks.', 'Max. term'], svtShort: ['СВТ', 'SVT', 'SVT'], rateShort: ['Тип камата', 'Lloji', 'Rate type'],
+  details: ['Детали', 'Detajet', 'Details'], hideDetails: ['Скриј детали', 'Fshih detajet', 'Hide details'],
+  cheaperUpTo: ['е поевтина за кредит до', 'është më e lirë për kredi deri në', 'is cheaper for a loan of up to'],
+  fromLen: ['Од', 'Nga', 'From'], isCheaper: ['е поевтина', 'është më e lirë', 'is cheaper'],
+  alwaysCheaper: ['е поевтина за секој рок на враќање.', 'është më e lirë për çdo afat shlyerjeje.', 'is cheaper for every repayment period.'],
+  overLen: ['За', 'Për', 'Over'], lessWord: ['помалку', 'më pak', 'less'],
+  laterUnknown: ['не ја објавува каматата по фиксниот период, па не може да се каже која банка е поевтина на долг рок.', 'nuk e publikon interesin pas periudhës fikse, prandaj nuk mund të thuhet cila bankë është më e lirë afatgjatë.', 'does not publish its rate after the fixed period, so we cannot say which bank is cheaper in the long run.'],
+  totalByLength: ['Вкупно враќате, според рокот на кредитот', 'Kthen gjithsej, sipas afatit të kredisë', 'Total you repay, by loan length'],
+  feeEst: ['Проценети дополнителни трошоци (од СВТ)', 'Kostot shtesë të vlerësuara (nga SVT)', 'Estimated extra costs (from SVT)'],
+  feeEstNote: ['Пресметано од разликата меѓу каматата и СВТ. Може да вклучува осигурување и други трошоци. Сменете ги ако ги знаете точните.', 'Llogaritur nga dallimi mes interesit dhe SVT. Mund të përfshijë sigurim dhe kosto të tjera. Ndryshojini nëse i dini të saktat.', 'Worked out from the gap between the rate and the SVT. It can include insurance and other costs. Change them if you know the exact ones.'],
+  inclCosts: ['Вклучени проценети трошоци од СВТ', 'Përfshihen kostot e vlerësuara nga SVT', 'Includes estimated costs from SVT'],
   payOffAfter: ['Целиот долг го враќам по', 'E shlyej krejt borxhin pas', 'I pay off the whole debt after'],
   paidUntil: ['Платени рати до тогаш', 'Këste të paguara deri atëherë', 'Instalments paid until then'],
   leftToPay: ['Преостанат долг што го враќате', 'Borxhi i mbetur që e ktheni', 'Remaining debt you pay off'],

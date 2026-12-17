@@ -7,14 +7,14 @@ import Slider from '@react-native-community/slider';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CUR, Loan, money, pct, shortBank, useData } from '../lib/data';
-import { crossover, lead } from '../lib/finance';
+import { crossover, feeFromSvt, lead } from '../lib/finance';
 import { compareFinancial } from '../lib/comparison';
 import { useI18n } from '../lib/i18n';
 import { byTotalCost, isBullet, readTerms } from '../lib/terms';
 import { Chart } from '../ui/Chart';
 import {
   Badge, Body, C, Card, H, Icon,
-  Note, NumberField, P, R, Screen
+  Button, Note, NumberField, P, R, Screen
 } from '../ui/kit';
 import { LoanCard } from '../ui/offers';
 import { compareOverTime } from '../lib/timeComparison';
@@ -98,7 +98,9 @@ export default function Compare() {
   const [slot, setSlot] = useState<0 | 1 | null>(null);
   const [amount, setAmount] = useState(600000);
   const [selectedMonths, setSelectedMonths] = useState(60);
-  const [fees, setFees] = useState<[number, number]>([0, 0]);
+  // null = use the cost estimated from SVT; a number = the user typed it
+  const [manual, setManual] = useState<[number | null, number | null]>([null, null]);
+  const [open, setOpen] = useState(false);
 
   const availableCurrencies = useMemo(() =>
   [...new Set(loans.map(l => l.currencyDescription))]
@@ -142,7 +144,7 @@ export default function Compare() {
       const requestedMonths = Number(askMonths);
 
       setIds([pair[0].loanId, pair[1].loanId]);
-      setFees([0, 0]);
+      setManual([null, null]);
 
       setSelectedMonths(
         Number.isFinite(requestedMonths) && requestedMonths > 0
@@ -240,12 +242,19 @@ export default function Compare() {
     )
   );
 
-  setFees([0, 0]);
+  setManual([null, null]);
   setSlot(null);
 };
 
   const termsA = readTerms(a);
   const termsB = readTerms(b);
+
+  // Extra costs estimated from the published SVT, over the longest common term.
+  // Not for a bank whose later rate is unknown: there the SVT gap is mostly that unknown rate.
+  const estimate = (l: Loan, terms: ReturnType<typeof readTerms>) =>
+    terms.incomplete || !(amount > 0) ? 0 : Math.round(feeFromSvt(amount, maxMonths, terms, l.totalCostRate));
+  const estimated: [number, number] = [estimate(a, termsA), estimate(b, termsB)];
+  const fees: [number, number] = [manual[0] ?? estimated[0], manual[1] ?? estimated[1]];
 
   const validAmount =
     Number.isFinite(amount) &&
@@ -323,6 +332,34 @@ const riskComparison = (() => {
   }
 })();
 
+  // A switching point is only shown when both banks publish every rate they will charge.
+  const unknownBank = termsA.incomplete ? a : termsB.incomplete ? b : null;
+  const rows = timeComparison?.results ?? [];
+  const lastSwitch = !unknownBank && timeComparison?.switches.length ? timeComparison.switches[timeComparison.switches.length - 1] : null;
+  const end = rows[rows.length - 1];
+  const bankOf = (w: 'A' | 'B') => shortBank((w === 'A' ? a : b).bankDescription);
+  const sentence = !end ? '' : unknownBank
+    ? `${shortBank(unknownBank.bankDescription)} ${t('laterUnknown')}`
+    : lastSwitch
+      ? `${bankOf(lastSwitch.from)} ${t('cheaperUpTo')} ${formatDuration(lastSwitch.month - 1)}. ${t('fromLen')} ${formatDuration(lastSwitch.month)}, ${bankOf(lastSwitch.to)} ${t('isCheaper')}.`
+      : end.winner === 'equal'
+        ? t('same')
+        : `${bankOf(end.winner)} ${t('alwaysCheaper')} ${t('overLen')} ${formatDuration(end.months)}: ${money(Math.abs(end.totalA - end.totalB), cur)} ${t('lessWord')}.`;
+  const lineA = rows.length ? [amount + fees[0], ...rows.map(r => r.totalA)] : [];
+  const lineB = rows.length ? [amount + fees[1], ...rows.map(r => r.totalB)] : [];
+  const COLORS = [C.blue, C.gold];
+  const pick = (l: Loan, i: 0 | 1) => (
+    <Pressable key={l.loanId} onPress={() => setSlot(i)} accessibilityRole="button" accessibilityLabel={`${t('change')} ${shortBank(l.bankDescription)}`}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#fff', borderWidth: 1, borderColor: C.line, borderLeftWidth: 4, borderLeftColor: COLORS[i], borderRadius: R.sm, padding: 10 }}>
+      <Badge bank={l.bankDescription} />
+      <View style={{ flex: 1 }}>
+        <Text style={{ color: C.ink, fontSize: 14, fontWeight: '600' }} numberOfLines={1}>{shortBank(l.bankDescription)}</Text>
+        <Text style={{ color: C.soft, fontSize: 12 }} numberOfLines={1}>{pct(l.nominalInterestRate)} · {t('svtShort')} {pct(l.totalCostRate)}</Text>
+      </View>
+      <Text style={{ color: C.blue, fontSize: 13, fontWeight: '600' }}>{t('change')}</Text>
+    </Pressable>
+  );
+
   const pickList = loans.filter(l =>
     slot === 1
       ? similar(a, l)
@@ -360,7 +397,7 @@ const riskComparison = (() => {
         : Math.min(previous, first.maxAmount, second.maxAmount)
     );
 
-    setFees([0, 0]);
+    setManual([null, null]);
     setSlot(null);
   };
 
@@ -501,6 +538,23 @@ const riskComparison = (() => {
   return (
     <Screen title={t('compare')} onBack={() => router.back()}>
       <Body>
+        {pick(a, 0)}
+        {pick(b, 1)}
+        <Card>
+          <NumberField label={t('amount')} value={amount} onChange={setAmount} suffix={CUR[cur] ?? cur} />
+          {amount > maxAmount && <Note warn>{t('tooBig')}</Note>}
+        </Card>
+        {rows.length > 0 && (
+          <Card>
+            <Text style={{ color: C.ink, fontSize: 16, lineHeight: 23, fontWeight: '600' }}>{sentence}</Text>
+            <P style={{ fontSize: 12 }}>{t('totalByLength')}</P>
+            <Chart fit yearWord={t('years')} marker={lastSwitch ? lastSwitch.month : null} label={sentence}
+              series={[{ values: lineA, color: COLORS[0], dashed: termsA.incomplete }, { values: lineB, color: COLORS[1], dashed: termsB.incomplete }]} />
+            <P style={{ fontSize: 12 }}>{t('inclCosts')}: {shortBank(a.bankDescription)} {money(fees[0], cur)}, {shortBank(b.bankDescription)} {money(fees[1], cur)}. {t('estimate')}</P>
+          </Card>
+        )}
+        <Button ghost label={open ? t('hideDetails') : t('details')} onPress={() => setOpen(!open)} />
+        {open && <>
 
         <Card>
           <H>{t('financialComparison')}</H>
@@ -737,7 +791,7 @@ const riskComparison = (() => {
       })}
     </View>
 
-    {timeComparison.switches.map(point => {
+    {!unknownBank && timeComparison.switches.map(point => {
       const fromBank = point.from === 'A' ? a : b;
       const toBank = point.to === 'A' ? a : b;
 
@@ -1075,7 +1129,8 @@ const riskComparison = (() => {
         )}
 
         <Card>
-          <H>{t('fee')}</H>
+          <H>{t('feeEst')}</H>
+          <P style={{ fontSize: 12 }}>{t('feeEstNote')}</P>
 
           {[a, b].map((l, i) => (
             <NumberField
@@ -1083,9 +1138,9 @@ const riskComparison = (() => {
               label={shortBank(l.bankDescription)}
               value={fees[i]}
               onChange={n =>
-                setFees(i === 0
-                  ? [n, fees[1]]
-                  : [fees[0], n])
+                setManual(i === 0
+                  ? [n, manual[1]]
+                  : [manual[0], n])
               }
               suffix={CUR[cur]}
             />
@@ -1093,7 +1148,7 @@ const riskComparison = (() => {
 
           <P>{t('feeNotice')}</P>
         </Card>
-
+        </>}
       </Body>
 
       <Modal
