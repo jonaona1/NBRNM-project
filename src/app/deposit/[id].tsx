@@ -19,7 +19,7 @@ export default function DepositScreen() {
         <Card>
           <NumberField label={t('amount')} value={amount} onChange={setAmount} suffix={CUR[x.currencyDescription]} />
           {!x.isSightDeposit && <><P>{t('earn')} ({t('beforeTax')})</P>
-            <Text style={{ fontSize: 36, fontWeight: '800', color: C.green }}>{money(depositInterest(amount, x.nominalInterestRate, x.deadlineMonths), x.currencyDescription)}</Text></>}
+            <Text style={{ fontSize: 30, fontWeight: '700', color: C.green }}>{money(depositInterest(amount, x.nominalInterestRate, x.deadlineMonths), x.currencyDescription)}</Text></>}
           {amount < x.maxAmount && <Note warn>{t('tooBig')}</Note>}
           <P style={{ fontSize: 13 }}>{t('estimate')}</P>
         </Card>

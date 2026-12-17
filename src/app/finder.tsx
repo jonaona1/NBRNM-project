@@ -25,9 +25,9 @@ export default function Finder() {
   const choose = (g: Goal | 'save') => { const [c, a, m] = START[g]; setGoal(g); setCur(c); setAmount(a); setMonths(m); setBudget(0); setStep(1); };
   const changeCur = (c: string) => { if (c === cur) return; setCur(c); setAmount(Math.round(c === 'ЕУР' ? amount / 61.5 / 100 : (amount * 61.5) / 1000) * (c === 'ЕУР' ? 100 : 1000)); };
   const period = (m: number) => (m < 12 ? `${m} ${t('mo')}` : `${m / 12} ${t(m === 12 ? 'year' : 'years')}`);
-  const Q = ({ children }: { children: string }) => <Text accessibilityRole="header" style={{ color: C.ink, fontSize: 26, lineHeight: 33, fontWeight: '800', marginBottom: 4 }}>{children}</Text>;
+  const Q = ({ children }: { children: string }) => <Text accessibilityRole="header" style={{ color: C.ink, fontSize: 20, lineHeight: 27, fontWeight: '700', marginBottom: 4 }}>{children}</Text>;
   const option = (key: string, label: string, onPress: () => void, icon?: IconName) => (
-    <Card key={key} onPress={onPress} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 68 }}>{icon && <View style={{ backgroundColor: C.pale, borderRadius: 14, padding: 10 }}><Icon name={icon} size={27} /></View>}<View style={{ flex: 1 }}><H>{label}</H></View><Icon name="next" size={20} color={C.sky} /></Card>
+    <Card key={key} onPress={onPress} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 68 }}>{icon && <View style={{ backgroundColor: C.pale, borderRadius: 4, padding: 10 }}><Icon name={icon} size={27} /></View>}<View style={{ flex: 1 }}><H>{label}</H></View><Icon name="next" size={20} color={C.sky} /></Card>
   );
   const found = matchLoans(loans, { goal: saving ? 'personal' : (goal as Goal), cur, amount, months, salary, budget });
   const saved = saving ? matchDeposits(deposits, { cur, amount, months, salary }) : [];
@@ -40,7 +40,7 @@ export default function Finder() {
     return x.incomplete ? { text: t('rUnclear'), warn: true } : { text: t('rFixed'), warn: false };
   };
   const head = (bank: string, i: number, big: string, small: string) => (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}><Badge bank={bank} /><View style={{ flex: 1 }}><P style={{ fontSize: 13 }}>{i + 1}.</P><Text style={{ color: C.ink, fontSize: 16, fontWeight: '700' }}>{shortBank(bank)}</Text></View><View style={{ alignItems: 'flex-end' }}><Text style={{ fontSize: 20, fontWeight: '800', color: saving ? C.green : C.deep }}>{big}</Text><P style={{ fontSize: 13 }}>{small}</P></View></View>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}><Badge bank={bank} /><View style={{ flex: 1 }}><P style={{ fontSize: 13 }}>{i + 1}.</P><Text style={{ color: C.ink, fontSize: 16, fontWeight: '700' }}>{shortBank(bank)}</Text></View><View style={{ alignItems: 'flex-end' }}><Text style={{ fontSize: 20, fontWeight: '700', color: saving ? C.green : C.deep }}>{big}</Text><P style={{ fontSize: 13 }}>{small}</P></View></View>
   );
   return (
     <Screen title={step === last ? t('top') : t('finder')} onBack={back}>

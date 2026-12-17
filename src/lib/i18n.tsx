@@ -4,6 +4,17 @@ import { createContext, ReactNode, useContext, useEffect, useState } from 'react
 export type Lang = 'mk' | 'sq' | 'en';
 // [Macedonian, Albanian, English]
 const S = {
+  navOffers: ['Понуди', 'Ofertat', 'Offers'], maxTerm: ['Макс. рок', 'Afati maks.', 'Max. term'], svtShort: ['СВТ', 'SVT', 'SVT'], rateShort: ['Тип камата', 'Lloji', 'Rate type'],
+  heroTitle: ['Споредба на кредити и депозити', 'Krahaso kreditë dhe depozitat', 'Compare loans and deposits'],
+  heroText: ['За граѓаните: каматните стапки и условите на банките и штедилниците, на едно место.', 'Për qytetarët: normat e interesit dhe kushtet e bankave dhe kursimoreve, në një vend.', 'For citizens: interest rates and terms from banks and savings houses, in one place.'],
+  guide: ['Што можете да направите', 'Çfarë mund të bëni', 'What you can do'],
+  aboutPlatform: ['За апликацијата', 'Rreth aplikacionit', 'About the app'],
+  whatQ: ['Што е ова?', 'Çfarë është kjo?', 'What is this?'],
+  whatA: ['Апликација за физички лица што ги споредува кредитите и депозитите пред да одлучите.', 'Aplikacion për individë që krahason kreditë dhe depozitat para se të vendosni.', 'An app for individuals that compares loans and deposits before you decide.'],
+  howQ: ['Како функционира?', 'Si funksionon?', 'How does it work?'],
+  howA: ['Изберете кредит или депозит, внесете износ и рок, потоа споредете ги понудите.', 'Zgjidhni kredi ose depozitë, shkruani shumën dhe afatin, pastaj krahasoni ofertat.', 'Choose a loan or a deposit, enter the amount and period, then compare the offers.'],
+  whoQ: ['Од каде се податоците?', 'Nga vijnë të dhënat?', 'Where does the data come from?'],
+  whoA: ['Од платформата на Народната банка. Банките и штедилниците одговараат за нивната точност.', 'Nga platforma e Bankës Popullore. Bankat dhe kursimoret përgjigjen për saktësinë e tyre.', "From the National Bank's platform. Banks and savings houses are responsible for its accuracy."],
   home: ['Почетна', 'Ballina', 'Home'], loans: ['Кредити', 'Kredi', 'Loans'], deposits: ['Депозити', 'Depozita', 'Deposits'],
   calc: ['Калкулатор', 'Kalkulator', 'Calculator'], compare: ['Спореди', 'Krahaso', 'Compare'],
   title: ['Спореди банки', 'Krahaso bankat', 'Compare banks'],

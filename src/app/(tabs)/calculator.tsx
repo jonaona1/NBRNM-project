@@ -80,8 +80,8 @@ const saved = a.cost - b.cost;
           <H>{t('early')}</H>
           <Row label={t('repayIn')} value={`${fast} ${t('insteadOf')} ${years}`} strong />
           <Slider {...track} accessibilityLabel={t('repayIn')} minimumValue={1} maximumValue={years} value={fast} onValueChange={setFast} />
-          <View style={{ backgroundColor: C.greenBg, borderRadius: 14, padding: 14 }}>
-            <Text style={{ color: C.green, fontSize: 15, fontWeight: '600' }}>{t('youSave')}</Text><Text style={{ color: C.green, fontSize: 32, fontWeight: '800' }}>{money(saved, cur)}</Text>
+          <View style={{ backgroundColor: C.greenBg, borderRadius: 4, padding: 14 }}>
+            <Text style={{ color: C.green, fontSize: 15, fontWeight: '600' }}>{t('youSave')}</Text><Text style={{ color: C.green, fontSize: 28, fontWeight: '700' }}>{money(saved, cur)}</Text>
             <Text style={{ color: C.ink, fontSize: 15 }}>{money(b.monthly - a.monthly, cur)} {t('perMonthMore')}</Text>
           </View>
           <P style={{ fontWeight: '700', color: C.ink }}>{t('debtLeft')}</P>

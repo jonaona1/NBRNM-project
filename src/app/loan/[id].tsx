@@ -20,14 +20,14 @@ export default function LoanScreen() {
     <Screen title={shortBank(x.bankDescription)} onBack={() => router.back()}>
       <Body>
         <Card>
-          <P>{t('svt')}</P><Text style={{ fontSize: 44, fontWeight: '800', color: C.deep }}>{pct(x.totalCostRate)}</Text>
+          <P>{t('svt')}</P><Text style={{ fontSize: 34, fontWeight: '700', color: C.deep }}>{pct(x.totalCostRate)}</Text>
           <Row label={t('rate')} value={pct(x.nominalInterestRate)} help={t('hRate')} />
           {terms.fixedMonths ? <Row label={`${t('after')} ${terms.fixedMonths / 12} ${t('years')}`} value={pct(terms.laterRate!)} /> : null}
           <Note>{t('svtHelp')}</Note>
         </Card>
         {typical && level && <Card>
           <P>{t('extra')} ({money(amount, x.currencyDescription)}, {months} {t('months')})</P>
-          <Text style={{ fontSize: 30, fontWeight: '800', color: C.ink }}>{money(cost, x.currencyDescription)}</Text>
+          <Text style={{ fontSize: 30, fontWeight: '700', color: C.ink }}>{money(cost, x.currencyDescription)}</Text>
           <LevelTag kind="loan" level={level} />
           <Text style={{ color: LEVEL[level].ink, fontSize: 15, fontWeight: '600' }}>{money(Math.abs(diff), x.currencyDescription)} {t(diff <= 0 ? 'lessThan' : 'moreThan')}</Text>
           <Scale ratio={x.totalCostRate / typical} />

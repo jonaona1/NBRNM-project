@@ -49,15 +49,15 @@ export default function Compare() {
   const side = (l: Loan, i: 0 | 1, r: typeof A) => {
     const terms = readTerms(l); const best = (i === 0) === aWins && diff >= 1;
     return (
-      <View style={{ flex: 1, backgroundColor: best ? C.greenBg : '#fff', borderWidth: best ? 2 : 1, borderColor: best ? C.green : C.line, borderRadius: 18, padding: 13, gap: 7 }}>
+      <View style={{ flex: 1, backgroundColor: best ? C.greenBg : '#fff', borderWidth: best ? 2 : 1, borderColor: best ? C.green : C.line, borderRadius: 4, padding: 13, gap: 7 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}><Badge bank={l.bankDescription} />
           <Pressable onPress={() => setSlot(i)} hitSlop={12} accessibilityRole="button" accessibilityLabel={`${t('change')} ${shortBank(l.bankDescription)}`}><Text style={{ color: C.blue, fontWeight: '700', fontSize: 15 }}>{t('change')}</Text></Pressable></View>
         <Text style={{ color: C.ink, fontSize: 16, fontWeight: '700', minHeight: 42 }} numberOfLines={2}>{shortBank(l.bankDescription)}</Text>
-        <Text style={{ color: C.deep, fontSize: 25, fontWeight: '800' }}>{pct(l.nominalInterestRate)}</Text>
+        <Text style={{ color: C.deep, fontSize: 25, fontWeight: '700' }}>{pct(l.nominalInterestRate)}</Text>
         <P style={{ fontSize: 13, minHeight: 40 }}>{terms.fixedMonths ? `${pct(terms.laterRate!)} ${t('after')} ${terms.fixedMonths / 12} ${t('years')}` : t('byRate')}</P>
         <P style={{ fontSize: 13 }}>{t('monthly')}</P><Text style={{ color: C.ink, fontSize: 16, fontWeight: '700' }}>{money(r.monthly, cur)}</Text>
         <P style={{ fontSize: 13 }}>{t('total')}</P><Text style={{ color: C.ink, fontSize: 16, fontWeight: '700' }}>{money(r.total, cur)}</Text>
-        <P style={{ fontSize: 13 }}>СВТ {pct(l.totalCostRate)}</P>
+        <P style={{ fontSize: 13 }}>{t('svtShort')} {pct(l.totalCostRate)}</P>
       </View>
     );
   };
@@ -67,10 +67,10 @@ export default function Compare() {
         <View style={{ flexDirection: 'row', gap: 10 }}>{side(a, 0, A)}{side(b, 1, B)}</View>
         <Card>
           {diff < 1 ? <H>{t('same')}</H> : <>
-            <Text style={{ color: C.ink, fontSize: 21, lineHeight: 28, fontWeight: '800' }}>{turn ? `${t('turn')} ${turn}, ` : ''}{shortBank(win.bankDescription)} {turn ? t('cheaper') : t('noTurn')}</Text>
+            <Text style={{ color: C.ink, fontSize: 21, lineHeight: 28, fontWeight: '700' }}>{turn ? `${t('turn')} ${turn}, ` : ''}{shortBank(win.bankDescription)} {turn ? t('cheaper') : t('noTurn')}</Text>
             <View style={{ flexDirection: 'row', gap: 10 }}>
-              {turn ? <View style={{ flex: 1 }}><P style={{ fontSize: 13 }}>{t('atStart')}</P><Text style={{ fontSize: 18, fontWeight: '800', color: C.coral }}>{money(Math.min(...line), cur)}</Text></View> : null}
-              <View style={{ flex: 1 }}><P style={{ fontSize: 13 }}>{t('atEnd')}</P><Text style={{ fontSize: 18, fontWeight: '800', color: C.green }}>+{money(diff, cur)}</Text></View>
+              {turn ? <View style={{ flex: 1 }}><P style={{ fontSize: 13 }}>{t('atStart')}</P><Text style={{ fontSize: 18, fontWeight: '700', color: C.coral }}>{money(Math.min(...line), cur)}</Text></View> : null}
+              <View style={{ flex: 1 }}><P style={{ fontSize: 13 }}>{t('atEnd')}</P><Text style={{ fontSize: 18, fontWeight: '700', color: C.green }}>+{money(diff, cur)}</Text></View>
             </View>
             <P>{t('ahead')} {shortBank(win.bankDescription)}</P>
             <Chart yearWord={t('years')} marker={turn} label={`${shortBank(win.bankDescription)}: ${money(diff, cur)}`} series={[{ values: line, color: C.green, fill: C.greenBg }]} />
@@ -78,7 +78,7 @@ export default function Compare() {
           <P style={{ fontSize: 13 }}>{months} {t('months')}. {t('estimate')}</P>
         </Card>
         {[a, b].map((l) => readTerms(l).incomplete ? <Note key={l.loanId} warn>{shortBank(l.bankDescription)}: {t('unclear')}</Note> : null)}
-        {dearerSvt && <Note>{t('svtDiffers')} СВТ: {shortBank(a.bankDescription)} {pct(a.totalCostRate)}, {shortBank(b.bankDescription)} {pct(b.totalCostRate)}.</Note>}
+        {dearerSvt && <Note>{t('svtDiffers')} {t('svtShort')}: {shortBank(a.bankDescription)} {pct(a.totalCostRate)}, {shortBank(b.bankDescription)} {pct(b.totalCostRate)}.</Note>}
         <Card>
           <NumberField label={t('amount')} value={amount} onChange={setAmount} suffix={CUR[cur]} />
           {amount > Math.min(a.maxAmount, b.maxAmount) && <Note warn>{t('tooBig')}</Note>}
@@ -89,7 +89,7 @@ export default function Compare() {
       <Modal visible={slot !== null} animationType="slide" onRequestClose={() => setSlot(null)}>
         <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: inset.top }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', padding: 16 }}><Text style={{ flex: 1, fontSize: 22, fontWeight: '700', color: C.ink }}>{t('choose')}</Text><Pressable onPress={() => setSlot(null)} hitSlop={12} accessibilityRole="button" accessibilityLabel="Close"><Icon name="close" color={C.ink} /></Pressable></View>
-          <FlatList data={pickList} keyExtractor={(l) => String(l.loanId)} contentContainerStyle={{ padding: 16, paddingTop: 0, gap: 12 }} ListHeaderComponent={slot === 1 ? <P>{t('onlySimilar')}</P> : null} renderItem={({ item }) => <LoanCard loan={item} onPress={() => choose(item)} />} />
+          <FlatList data={pickList} keyExtractor={(l) => String(l.loanId)} contentContainerStyle={{ padding: 16, paddingTop: 0, gap: 12 }} ListHeaderComponent={slot === 1 ? <P>{t('onlySimilar')}</P> : undefined} renderItem={({ item }) => <LoanCard loan={item} onPress={() => choose(item)} />} />
         </View>
       </Modal>
     </Screen>

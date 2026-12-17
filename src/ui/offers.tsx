@@ -8,7 +8,7 @@ import { loanLevel, typicalSvt } from '../lib/level';
 import { useI18n } from '../lib/i18n';
 import { byTotalCost, needsDeposit, readTerms } from '../lib/terms';
 import { LevelTag } from './Level';
-import { Badge, Button, C, Card, Chip, H, Icon, P, Tag } from './kit';
+import { Badge, Button, C, Card, Chip, H, Icon, P, R } from './kit';
 
 export const DataBar = () => {
   const { source, loans, reload } = useData(); const { t } = useI18n();
@@ -16,42 +16,54 @@ export const DataBar = () => {
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
       <Icon name="clock" size={18} color={C.soft} />
       <Text style={{ color: C.soft, fontSize: 14, flexShrink: 1 }}>{source === 'loading' ? t('loading') : `${t(source)} ${loans[0] ? day(loans[0].timestamp) : ''}`}</Text>
-      {source === 'saved' && <Pressable onPress={reload} hitSlop={10} accessibilityRole="button"><Text style={{ color: C.blue, fontSize: 14, fontWeight: '700' }}>{t('retry')}</Text></Pressable>}
+      {source === 'saved' && <Pressable onPress={reload} hitSlop={10} accessibilityRole="button"><Text style={{ color: C.blue, fontSize: 14, fontWeight: '600' }}>{t('retry')}</Text></Pressable>}
     </View>
   );
 };
+
+const Cell = ({ label, value, wide }: { label: string; value: string; wide?: boolean }) => (
+  <View style={{ flex: wide ? 1.5 : 1, gap: 1 }}>
+    <Text style={{ color: C.soft, fontSize: 11 }} numberOfLines={1}>{label}</Text>
+    <Text style={{ color: C.ink, fontSize: 13, fontWeight: '600' }} numberOfLines={1}>{value}</Text>
+  </View>
+);
+const Head = ({ bank, sub, rate, rateLabel }: { bank: string; sub: string; rate: string; rateLabel: string }) => (
+  <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+    <Badge bank={bank} />
+    <View style={{ flex: 1, gap: 1 }}><H>{shortBank(bank)}</H><P>{sub}</P></View>
+    <View style={{ alignItems: 'flex-end' }}><Text style={{ fontSize: 20, fontWeight: '600', color: C.blue }}>{rate}</Text><Text style={{ color: C.soft, fontSize: 11 }}>{rateLabel}</Text></View>
+  </View>
+);
+const cells = { flexDirection: 'row', gap: 10, borderTopWidth: 1, borderTopColor: C.pale, paddingTop: 10 } as const;
+const warn = { color: C.amber, fontSize: 12, fontWeight: '600' } as const;
 
 export const LoanCard = ({ loan, onPress }: { loan: Loan; onPress: () => void }) => {
   const { t, v } = useI18n(); const { loans } = useData(); const terms = readTerms(loan); const typical = useMemo(() => typicalSvt(loans, loan), [loans, loan]);
   return (
     <Card onPress={onPress}>
-      <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-        <Badge bank={loan.bankDescription} />
-        <View style={{ flex: 1 }}><H>{shortBank(loan.bankDescription)}</H><P>{v(loan.loanTypeDescription)}</P></View>
-        <View style={{ alignItems: 'flex-end' }}><Text style={{ fontSize: 23, fontWeight: '800', color: C.deep }}>{pct(loan.totalCostRate)}</Text><P style={{ fontSize: 13 }}>{t('byCost')}</P></View>
+      <Head bank={loan.bankDescription} sub={v(loan.loanTypeDescription)} rate={pct(loan.totalCostRate)} rateLabel={t('byCost')} />
+      <View style={cells}>
+        <Cell label={t('byRate')} value={pct(loan.nominalInterestRate)} />
+        <Cell wide label={t('maxAmount')} value={money(loan.maxAmount, loan.currencyDescription)} />
+        <Cell label={t('maxTerm')} value={`${loan.deadlineMonths} ${t('mo')}`} />
       </View>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-        {typical && !needsDeposit(loan) ? <LevelTag kind="loan" level={loanLevel(loan.totalCostRate, typical)} /> : null}
-        <Tag label={`${t('byRate')} ${pct(loan.nominalInterestRate)}`} />
-        <Tag label={`${t('upTo')} ${money(loan.maxAmount, loan.currencyDescription)}`} />
-        <Tag label={`${t('upTo')} ${loan.deadlineMonths} ${t('mo')}`} />
-        {loan.isLoanSecured && <Tag label={t('secured')} />}
-      </View>
-      {needsDeposit(loan) && <Text style={{ color: C.amber, fontSize: 14, fontWeight: '600' }}>{t('needsDeposit')}</Text>}
-      {(terms.fixedMonths && terms.laterRate! > terms.rate) ? <Text style={{ color: C.amber, fontSize: 14, fontWeight: '600' }}>{pct(terms.laterRate!)} {t('after')} {terms.fixedMonths / 12} {t('years')}</Text> : null}
+      {typical && !needsDeposit(loan) ? <LevelTag kind="loan" level={loanLevel(loan.totalCostRate, typical)} /> : null}
+      {needsDeposit(loan) && <Text style={warn}>{t('needsDeposit')}</Text>}
+      {(terms.fixedMonths && terms.laterRate! > terms.rate) ? <Text style={warn}>{pct(terms.laterRate!)} {t('after')} {terms.fixedMonths / 12} {t('years')}</Text> : null}
     </Card>
   );
 };
 export const DepositCard = ({ d, onPress }: { d: Deposit; onPress: () => void }) => {
-  const { t } = useI18n();
+  const { t, v } = useI18n();
   return (
     <Card onPress={onPress}>
-      <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-        <Badge bank={d.bankDescription} />
-        <View style={{ flex: 1 }}><H>{shortBank(d.bankDescription)}</H><P>{d.isSightDeposit ? t('sight') : `${d.deadlineMonths} ${t('months')}`}{d.maxAmount > 0 ? ` · ${t('from')} ${money(d.maxAmount, d.currencyDescription)}` : ` · ${CUR[d.currencyDescription]}`}</P></View>
-        <Text style={{ fontSize: 23, fontWeight: '800', color: C.green }}>{pct(d.nominalInterestRate)}</Text>
+      <Head bank={d.bankDescription} sub={t('deposits')} rate={pct(d.nominalInterestRate)} rateLabel={t('byRate')} />
+      <View style={cells}>
+        <Cell label={t('period')} value={d.isSightDeposit ? t('sight') : `${d.deadlineMonths} ${t('mo')}`} />
+        <Cell wide label={t('minAmount')} value={d.maxAmount > 0 ? money(d.maxAmount, d.currencyDescription) : CUR[d.currencyDescription]} />
+        <Cell label={t('rateShort')} value={v(d.interesetRateTypeDescription)} />
       </View>
-      {isExpired(d.additionalData) && <Text style={{ color: C.amber, fontSize: 14, fontWeight: '600' }}>{t('expired')}</Text>}
+      {isExpired(d.additionalData) && <Text style={warn}>{t('expired')}</Text>}
     </Card>
   );
 };
@@ -107,20 +119,20 @@ const months = kind === 'loan'
   return (
     <>
       <View style={{ backgroundColor: '#fff', borderBottomWidth: 1, borderColor: C.line }}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ padding: 12, gap: 8 }}>
-          <Pressable onPress={() => setOpen(true)} accessibilityRole="button" style={{ flexDirection: 'row', gap: 8, alignItems: 'center', backgroundColor: C.deep, borderRadius: 22, paddingHorizontal: 15, height: 42 }}>
-            <Icon name="filter" color="#fff" size={18} /><Text style={{ color: '#fff', fontWeight: '700', fontSize: 15 }}>{t('filter')}{active ? ` (${active})` : ''}</Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, paddingVertical: 10, gap: 8 }}>
+          <Pressable onPress={() => setOpen(true)} accessibilityRole="button" style={{ flexDirection: 'row', gap: 8, alignItems: 'center', backgroundColor: C.blue, borderRadius: R.sm, paddingHorizontal: 14, height: 36 }}>
+            <Icon name="filter" color="#fff" size={18} /><Text style={{ color: '#fff', fontWeight: '600', fontSize: 15 }}>{t('filter')}{active ? ` (${active})` : ''}</Text>
           </Pressable>
           {groups[0].options.map((o) => <Chip key={o.value} label={o.label} on={f.cur === o.value} onPress={() => pick('cur', o.value)} />)}
         </ScrollView>
       </View>
       <FlatList data={shown} keyExtractor={(x) => String(id(x))} renderItem={({ item }) => render(item)} contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 32 }}
-        ListHeaderComponent={<View style={{ gap: 4 }}><P style={{ fontWeight: '700', color: C.ink }}>{shown.length} {t('offers')}</P><DataBar /></View>}
+        ListHeaderComponent={<View style={{ gap: 4 }}><P style={{ fontWeight: '600', color: C.ink }}>{shown.length} {t('offers')}</P><DataBar /></View>}
         ListEmptyComponent={<Card><P>{t('none')}</P><Button ghost label={t('clear')} onPress={() => setF({})} /></Card>} />
       <Modal visible={open} animationType="slide" onRequestClose={() => setOpen(false)}>
         <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: inset.top, paddingBottom: inset.bottom }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', padding: 16 }}>
-            <Text style={{ flex: 1, fontSize: 22, fontWeight: '700', color: C.ink }}>{t('filter')}</Text>
+            <Text style={{ flex: 1, fontSize: 22, fontWeight: '600', color: C.ink }}>{t('filter')}</Text>
             <Pressable onPress={() => setOpen(false)} hitSlop={12} accessibilityRole="button" accessibilityLabel="Close"><Icon name="close" color={C.ink} /></Pressable>
           </View>
           <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 0, gap: 20 }}>

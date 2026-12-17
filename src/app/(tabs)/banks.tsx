@@ -6,7 +6,7 @@ import { depositInterest } from '../../lib/finance';
 import { Key, useI18n } from '../../lib/i18n';
 import { depositLevel, extraCost, Level, loanLevel, median } from '../../lib/level';
 import { Goal, matchDeposits, matchLoans } from '../../lib/match';
-import { Body, Button, C, Card, Chip, H, NumberField, P, Screen } from '../../ui/kit';
+import { Body, Button, C, Card, Chip, H, NumberField, P, Screen, Segment } from '../../ui/kit';
 import { LEVEL, LevelTag } from '../../ui/Level';
 import { Text } from '../../ui/text';
 
@@ -38,9 +38,8 @@ export default function Banks() {
   const groups: (Level | null)[] = bars.length >= 4 ? ['good', 'mid', 'high'] : [null];
   return (
     <Screen title={t('allBanks')}>
+      <Segment options={[['loan', t('loans')], ['deposit', t('deposits')]]} value={kind} onChange={(k) => k !== kind && set(k, 'personal', 'МКД')} />
       <Body>
-        <View style={{ flexDirection: 'row', backgroundColor: C.pale, borderRadius: 14, padding: 4 }}>{(['loan', 'deposit'] as const).map((k) => (
-          <Pressable key={k} onPress={() => k !== kind && set(k, 'personal', 'МКД')} accessibilityRole="button" accessibilityState={{ selected: kind === k }} style={{ flex: 1, height: 46, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: kind === k ? C.blue : 'transparent' }}><Text style={{ color: kind === k ? '#fff' : C.deep, fontSize: 16, fontWeight: '700' }}>{t(k === 'loan' ? 'loans' : 'deposits')}</Text></Pressable>))}</View>
         {loan && <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{GOALS.map(([g, k]) => <Chip key={g} label={t(k)} on={goal === g} onPress={() => set('loan', g, g === 'home' ? 'ЕУР' : 'МКД')} />)}</View>}
         <Card>
           <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-end' }}><NumberField label={t('amount')} value={amount} onChange={setAmount} /><View style={{ flexDirection: 'row', gap: 6, paddingBottom: 4 }}>{['МКД', 'ЕУР'].map((c) => <Chip key={c} label={CUR[c]} on={cur === c} onPress={() => c !== cur && set(kind, goal, c)} />)}</View></View>
@@ -56,7 +55,7 @@ export default function Banks() {
                 {list.map((b) => (
                   <Pressable key={b.id} onPress={() => router.push(loan ? { pathname: '/loan/[id]', params: { id: b.id } } : { pathname: '/deposit/[id]', params: { id: b.id } })} accessibilityRole="button" accessibilityLabel={`${shortBank(b.bank)}, ${money(b.value, cur)}`} style={({ pressed }) => ({ paddingVertical: 7, gap: 5, opacity: pressed ? 0.6 : 1 })}>
                     <View style={{ flexDirection: 'row', gap: 8 }}><Text style={{ flex: 1, color: C.ink, fontSize: 15, fontWeight: '500' }}>{shortBank(b.bank)}</Text><Text style={{ color: C.ink, fontSize: 15, fontWeight: '700' }}>{money(b.value, cur)}</Text></View>
-                    <View style={{ height: 13, width: `${Math.max((b.value / max) * 100, 1.5)}%`, backgroundColor: g ? LEVEL[g].bar : C.blue, borderTopRightRadius: 5, borderBottomRightRadius: 5 }} />
+                    <View style={{ height: 8, width: `${Math.max((b.value / max) * 100, 1.5)}%`, backgroundColor: g ? LEVEL[g].bar : C.blue }} />
                   </Pressable>))}
               </View>) : null; })}
             <P style={{ fontSize: 13 }}>{t(loan ? 'mktNoteLoan' : 'mktNoteDeposit')} {t('shortInfo')}</P>
