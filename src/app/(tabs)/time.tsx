@@ -7,26 +7,15 @@ import Slider from '@react-native-community/slider';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CUR, Loan, money, pct, shortBank, useData } from '../../lib/data';
-import { crossover, lead } from '../../lib/finance';
 import { compareFinancial } from '../../lib/comparison';
 import { useI18n } from '../../lib/i18n';
 import { byTotalCost, isBullet, readTerms } from '../../lib/terms';
 import { Chart } from '../../ui/Chart';
-import {
-  Badge, Body, C, Card, H, Icon,
-  Button, Note, NumberField, P, R, Row, Screen
-} from '../../ui/kit';
+import { Badge, Body, C, Card, Disclosure, H, Icon, Note, NumberField, P, R, Row, Screen, sliderStyle, T } from '../../ui/kit';
 import { LoanCard } from '../../ui/offers';
 import { compareOverTime } from '../../lib/timeComparison';
 import { compareRisk } from '../../lib/riskComparison';
 
-
-const defaultAmount = (a: Loan, b: Loan) =>
-  Math.min(
-    a.maxAmount,
-    b.maxAmount,
-    a.currencyDescription === 'МКД' ? 600000 : 50000
-  );
 
 const similar = (a: Loan, b: Loan) =>
 
@@ -100,21 +89,6 @@ export default function Compare() {
   const [selectedMonths, setSelectedMonths] = useState(60);
   // null = use the cost estimated from SVT; a number = the user typed it
   const [manual, setManual] = useState<[number | null, number | null]>([null, null]);
-  const [open, setOpen] = useState(false);
-
-  const availableCurrencies = useMemo(() =>
-  [...new Set(loans.map(l => l.currencyDescription))]
-    .filter(currency => {
-      const offers = loans.filter(
-        l => l.currencyDescription === currency
-      );
-
-      return offers.some(a =>
-        offers.some(b => similar(a, b))
-      );
-    }),
-  [loans]
-);
 
   useEffect(() => {
     const from = loans.find(l => l.loanId === Number(id));
@@ -123,11 +97,14 @@ export default function Compare() {
       loans.find(l =>
         l.loanId === Number(withId) && similar(from, l)
       ) ??
+      // Prefer a partner that publishes every rate it will charge, so a switching point can be shown
       loans.find(l =>
         similar(from, l) &&
+        !readTerms(l).incomplete &&
         l.deadlineMonths === from.deadlineMonths &&
         l.isLoanSecured === from.isLoanSecured
       ) ??
+      loans.find(l => similar(from, l) && !readTerms(l).incomplete) ??
       loans.find(l => similar(from, l))
     );
 
@@ -209,43 +186,6 @@ export default function Compare() {
   return parts.join(' ');
 };
 
-  const changeCurrency = (currency: string) => {
-  if (currency === cur) return;
-
-  const offers = loans.filter(
-    l => l.currencyDescription === currency
-  );
-
-  // Prefer the current loan category
-  const sameType = offers.filter(
-    l => l.loanTypeDescription === a.loanTypeDescription
-  );
-
-  const pair = example(sameType) ?? example(offers);
-
-  if (!pair) return;
-
-  const [first, second] = pair;
-
-  setIds([first.loanId, second.loanId]);
-
-  setAmount(defaultAmount(first, second));
-
-  setSelectedMonths(previous =>
-    Math.max(
-      1,
-      Math.min(
-        previous,
-        first.deadlineMonths,
-        second.deadlineMonths
-      )
-    )
-  );
-
-  setManual([null, null]);
-  setSlot(null);
-};
-
   const termsA = readTerms(a);
   const termsB = readTerms(b);
 
@@ -259,14 +199,6 @@ export default function Compare() {
   const validFees = fees.every(
     fee => Number.isFinite(fee) && fee >= 0
   );
-
-  const uncertain =
-    termsA.incomplete ||
-    termsB.incomplete ||
-    a.interesetRateTypeDescription === 'Варијабилна' ||
-    b.interesetRateTypeDescription === 'Варијабилна' ||
-    (termsA.fixedMonths != null && months > termsA.fixedMonths) ||
-    (termsB.fixedMonths != null && months > termsB.fixedMonths);
 
   let result: ReturnType<typeof compareFinancial> | null = null;
 
@@ -282,20 +214,6 @@ export default function Compare() {
       result = null;
     }
   }
-
-  const winner = result?.winner === 'A'
-    ? a
-    : result?.winner === 'B'
-      ? b
-      : null;
-
-  const line = result
-    ? result.winner === 'B'
-      ? lead(result.A.plan, result.B.plan)
-      : lead(result.B.plan, result.A.plan)
-    : [];
-
-  const turn = line.length ? crossover(line) : null;
 
   const timeComparison = (() => {
   if (!result || !validAmount || !validFees) {
@@ -338,7 +256,9 @@ const riskComparison = (() => {
   const end = rows[rows.length - 1];
   const bankOf = (w: 'A' | 'B') => shortBank((w === 'A' ? a : b).bankDescription);
   const sentence = !end ? '' : unknownBank
-    ? `${horizon ? `${t('cantAfter')} ${formatDuration(horizon)}` : t('cantLong')}: ${shortBank(unknownBank.bankDescription)} ${t('noLaterRate')}`
+    ? horizon
+      ? `${t('afterWord')} ${formatDuration(horizon)} ${shortBank(unknownBank.bankDescription)} ${t('stopsHere')}`
+      : `${t('cantLong')}: ${shortBank(unknownBank.bankDescription)} ${t('noLaterRate')}`
     : lastSwitch
       ? `${t('upToLen')} ${formatDuration(lastSwitch.month - 1)} ${bankOf(lastSwitch.from)} ${t('upToThen')} ${bankOf(lastSwitch.to)}.`
       : end.winner === 'equal'
@@ -347,56 +267,35 @@ const riskComparison = (() => {
   const lineA = rows.length ? [amount + fees[0], ...rows.map(r => r.totalA)] : [];
   const lineB = rows.length ? [amount + fees[1], ...rows.map(r => r.totalB)] : [];
   const table = (timeComparison?.selectedResults ?? []).filter(r => !horizon || r.months <= horizon);
-  const COLORS = [C.blue, C.gold];
+  // Bank A is always navy and bank B always gold: cards, chart and table.
+  const COLORS = [C.navy, C.gold];
+  const light = { color: '#C9D5EA', fontSize: T.small, fontWeight: '600' } as const;
   const pick = (l: Loan, i: 0 | 1) => (
     <Pressable key={l.loanId} onPress={() => setSlot(i)} accessibilityRole="button" accessibilityLabel={`${t('change')} ${shortBank(l.bankDescription)}`}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#fff', borderWidth: 1, borderColor: C.line, borderLeftWidth: 4, borderLeftColor: COLORS[i], borderRadius: R.sm, padding: 10 }}>
-      <Badge bank={l.bankDescription} />
-      <View style={{ flex: 1 }}>
-        <Text style={{ color: C.ink, fontSize: 14, fontWeight: '600' }} numberOfLines={1}>{shortBank(l.bankDescription)}</Text>
-        <Text style={{ color: C.soft, fontSize: 12 }} numberOfLines={1}>{pct(l.nominalInterestRate)} · {t('svtShort')} {pct(l.totalCostRate)}</Text>
+      style={{ flex: 1, gap: 8, backgroundColor: '#fff', borderRadius: R.sm, padding: 12 }}>
+      <View style={{ width: 28, height: 4, borderRadius: 2, backgroundColor: COLORS[i] }} />
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <Badge bank={l.bankDescription} size={34} />
+        <Text style={{ flex: 1, color: C.ink, fontSize: T.small, fontWeight: '700' }} numberOfLines={2}>{shortBank(l.bankDescription)}</Text>
       </View>
-      <Text style={{ color: C.blue, fontSize: 13, fontWeight: '600' }}>{t('change')}</Text>
+      <Text style={{ color: C.soft, fontSize: T.small }} numberOfLines={1}>{pct(l.nominalInterestRate)}</Text>
+      <Text style={{ color: C.blue, fontSize: T.small, fontWeight: '700' }}>{t('change')} <Text style={{ color: C.gold }}>{'→'}</Text></Text>
     </Pressable>
   );
 
-  const pickList = loans.filter(l =>
-    slot === 1
-      ? similar(a, l)
-      : loans.some(x => similar(l, x))
-  );
+  const pickList = loans.filter(l => slot === 1 ? similar(a, l) : loans.some(x => similar(l, x)));
 
   const choose = (l: Loan) => {
     const first = slot === 1 ? a : l;
-
-    const second = slot === 1
-      ? l
-      : similar(l, b)
-        ? b
-        : loans.find(x => similar(l, x));
-
+    const second = slot === 1 ? l : similar(l, b) ? b : loans.find(x => similar(l, x));
     if (!second) return;
-
     setIds([first.loanId, second.loanId]);
-
-    setSelectedMonths(previous =>
-      Math.min(
-        previous,
-        first.deadlineMonths,
-        second.deadlineMonths
-      )
-    );
-
+    setSelectedMonths(previous => Math.min(previous, first.deadlineMonths, second.deadlineMonths));
     setAmount(previous =>
       first.currencyDescription !== cur
-        ? Math.min(
-            first.maxAmount,
-            second.maxAmount,
-            first.currencyDescription === 'МКД' ? 600000 : 50000
-          )
+        ? Math.min(first.maxAmount, second.maxAmount, first.currencyDescription === 'МКД' ? 600000 : 50000)
         : Math.min(previous, first.maxAmount, second.maxAmount)
     );
-
     setManual([null, null]);
     setSlot(null);
   };
@@ -404,122 +303,102 @@ const riskComparison = (() => {
   const riskRows = (x: NonNullable<typeof riskComparison>['A']) => [
     [t('fixedFor'), x.protectedMonths == null ? t('notSpecified') : formatDuration(x.protectedMonths) || '0'],
     [t('rateAfter'), x.laterRate == null ? t('notSpecified') : pct(x.laterRate)],
-    [t('payChange'), x.paymentChange == null ? t('notSpecified') : `${money(x.initialMonthly!, cur)} \u2192 ${money(x.futureMonthly!, cur)}`],
+    [t('payChange'), x.paymentChange == null ? t('notSpecified') : `${money(x.initialMonthly!, cur)} → ${money(x.futureMonthly!, cur)}`],
   ];
+  // Two columns, one per bank, for the chosen length
+  const Two = ({ label, A, B, win }: { label: string; A: string; B: string; win?: 'A' | 'B' | 'equal' }) => (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 10, borderTopWidth: 1, borderTopColor: C.pale }}>
+      <Text style={{ flex: 1.1, color: C.soft, fontSize: T.small }}>{label}</Text>
+      <Text style={{ flex: 1, textAlign: 'right', color: C.ink, fontSize: T.small, fontWeight: win === 'A' ? '700' : '500' }}>{A}</Text>
+      <Text style={{ flex: 1, textAlign: 'right', color: C.ink, fontSize: T.small, fontWeight: win === 'B' ? '700' : '500' }}>{B}</Text>
+    </View>
+  );
+  const Head = () => (
+    <View style={{ flexDirection: 'row', gap: 8 }}>
+      <View style={{ flex: 1.1 }} />
+      {[a, b].map((l, i) => <View key={l.loanId} style={{ flex: 1, flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: 6 }}>
+        <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: COLORS[i] }} />
+        <Text style={{ color: C.ink, fontSize: T.small, fontWeight: '700', flexShrink: 1 }} numberOfLines={1}>{shortBank(l.bankDescription)}</Text>
+      </View>)}
+    </View>
+  );
+  const showChart = rows.length > 0 && !(unknownBank && !horizon);
+
+  const panel = (
+    <View style={{ gap: 14 }}>
+      <View style={{ flexDirection: 'row', gap: 10 }}>{pick(a, 0)}{pick(b, 1)}</View>
+      <NumberField dark label={t('amount')} value={amount} onChange={setAmount} suffix={CUR[cur] ?? cur} />
+      {amount > maxAmount && <Text style={{ color: C.gold, fontSize: T.small }}>{t('tooBig')}</Text>}
+      <Text style={light}>{t('feeOptional')}</Text>
+      <View style={{ flexDirection: 'row', gap: 10, marginTop: -8 }}>
+        {[a, b].map((l, i) => (
+          <NumberField dark key={l.loanId} label={shortBank(l.bankDescription)} value={fees[i]}
+            onChange={n => setManual(i === 0 ? [n, manual[1]] : [manual[0], n])} suffix={CUR[cur]} />
+        ))}
+      </View>
+    </View>
+  );
 
   return (
-    <Screen title={t('tabTime')}>
-      <Body>
-        <Text accessibilityRole="header" style={{ color: C.ink, fontSize: 18, lineHeight: 25, fontWeight: '600' }}>{t('timeQ')}</Text>
-        {pick(a, 0)}
-        {pick(b, 1)}
+    <Screen title={t('timeQ')} panel={panel}>
+      {rows.length > 0 && (
         <Card>
-          <NumberField label={t('amount')} value={amount} onChange={setAmount} suffix={CUR[cur] ?? cur} />
-          {amount > maxAmount && <Note warn>{t('tooBig')}</Note>}
+          <Text style={{ color: C.ink, fontSize: T.body, lineHeight: 24, fontWeight: '700' }}>{sentence}</Text>
+          {showChart && <>
+            <P>{t('totalByLength')}</P>
+            <Chart fit yearWord={t('years')} marker={lastSwitch ? lastSwitch.month : null} markerLabel={lastSwitch ? formatDuration(lastSwitch.month - 1) : undefined} label={sentence}
+              series={[{ values: lineA, color: COLORS[0] }, { values: lineB, color: COLORS[1] }]} />
+          </>}
         </Card>
-        {rows.length > 0 && (
-          <Card>
-            <Text style={{ color: C.ink, fontSize: 16, lineHeight: 23, fontWeight: '600' }}>{sentence}</Text>
-            {!(unknownBank && !horizon) && <P style={{ fontSize: 12 }}>{t('totalByLength')}</P>}
-            {!(unknownBank && !horizon) && <Chart fit yearWord={t('years')} marker={lastSwitch ? lastSwitch.month : null} label={sentence}
-              series={[{ values: lineA, color: COLORS[0] }, { values: lineB, color: COLORS[1] }]} />}
-            <P style={{ fontSize: 12 }}>{t('estimate')}</P>
-          </Card>
-        )}
-        <Button ghost label={open ? t('hideDetails') : t('details')} onPress={() => setOpen(!open)} />
-        {open && <>
-          {table.length > 0 && <Card>
-            <H>{t('timeComparison')}</H>
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              <Text style={{ flex: 1.2, color: C.soft, fontSize: 12 }}>{t('period')}</Text>
-              <Text style={{ flex: 1, textAlign: 'right', color: C.soft, fontSize: 12 }} numberOfLines={1}>{shortBank(a.bankDescription)}</Text>
-              <Text style={{ flex: 1, textAlign: 'right', color: C.soft, fontSize: 12 }} numberOfLines={1}>{shortBank(b.bankDescription)}</Text>
-            </View>
-            {table.map(r => (
-              <View key={r.months} style={{ flexDirection: 'row', gap: 8, borderTopWidth: 1, borderTopColor: C.pale, paddingTop: 6 }}>
-                <Text style={{ flex: 1.2, color: C.ink, fontSize: 13 }}>{formatDuration(r.months)}</Text>
-                <Text style={{ flex: 1, textAlign: 'right', color: C.ink, fontSize: 13, fontWeight: r.winner === 'A' ? '700' : '400' }}>{money(r.totalA, cur)}</Text>
-                <Text style={{ flex: 1, textAlign: 'right', color: C.ink, fontSize: 13, fontWeight: r.winner === 'B' ? '700' : '400' }}>{money(r.totalB, cur)}</Text>
-              </View>
-            ))}
-          </Card>}
-          {riskComparison && <Card>
-            <H>{t('riskComparison')}</H>
-            {[riskComparison.A, riskComparison.B].map(x => (
-              <View key={x.loanId} style={{ gap: 2 }}>
-                <Text style={{ color: C.deep, fontSize: 14, fontWeight: '600', marginTop: 4 }}>{shortBank(x.bank)}</Text>
-                {riskRows(x).map(([label, value]) => <Row key={label} label={label} value={value} />)}
-              </View>
-            ))}
-          </Card>}
-          <Card>
-            <H>{t('feeManual')}</H>
-            {[a, b].map((l, i) => (
-              <NumberField key={l.loanId} label={shortBank(l.bankDescription)} value={fees[i]}
-                onChange={n => setManual(i === 0 ? [n, manual[1]] : [manual[0], n])} suffix={CUR[cur]} />
-            ))}
-            <P style={{ fontSize: 12 }}>{t('feeNotice')}</P>
-          </Card>
-        </>}
-      </Body>
-
-      <Modal
-        visible={slot !== null}
-        animationType="slide"
-        onRequestClose={() => setSlot(null)}
-      >
-        <View style={{
-          flex: 1,
-          backgroundColor: C.bg,
-          paddingTop: inset.top
-        }}>
-          <View style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            padding: 16
-          }}>
-            <Text style={{
-              flex: 1,
-              fontSize: 22,
-              fontWeight: '700',
-              color: C.ink
-            }}>
-              {t('choose')}
-            </Text>
-
-            <Pressable
-              onPress={() => setSlot(null)}
-              hitSlop={12}
-              accessibilityRole="button"
-              accessibilityLabel="Close"
-            >
-              <Icon name="close" color={C.ink} />
-            </Pressable>
+      )}
+      {result && (
+        <Card style={{ gap: 6 }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            <P>{t('forLength')}</P>
+            <Text style={{ color: C.ink, fontSize: T.body, fontWeight: '700' }}>{formatDuration(months)}</Text>
           </View>
+          {maxMonths > 12 && <Slider {...sliderStyle()} accessibilityLabel={t('forLength')} minimumValue={12} maximumValue={horizon ? Math.min(maxMonths, horizon) : maxMonths} step={12}
+            value={months} onValueChange={(m) => setSelectedMonths(Math.min(maxMonths, m))} />}
+          <Head />
+          <Two label={t('monthly')} A={money(result.A.monthly, cur)} B={money(result.B.monthly, cur)} />
+          <Two label={t('interest')} A={money(result.A.interest, cur)} B={money(result.B.interest, cur)} win={unknownBank ? undefined : result.winner} />
+          <Two label={t('totalPaid')} A={money(result.A.total, cur)} B={money(result.B.total, cur)} win={unknownBank ? undefined : result.winner} />
+          <Two label={t('svtShort')} A={pct(a.totalCostRate)} B={pct(b.totalCostRate)} />
+        </Card>
+      )}
+      {unknownBank && <Note warn>{t('unclear')}</Note>}
+      <Disclosure title={t('details')}>
+        {table.length > 0 && <View>
+          <H style={{ fontWeight: '700', marginBottom: 6 }}>{t('timeComparison')}</H>
+          <Head />
+          {table.map(r => <Two key={r.months} label={formatDuration(r.months)} A={money(r.totalA, cur)} B={money(r.totalB, cur)} win={r.winner} />)}
+        </View>}
+        {riskComparison && <View style={{ gap: 4 }}>
+          <H style={{ fontWeight: '700', marginTop: 8 }}>{t('riskComparison')}</H>
+          {[riskComparison.A, riskComparison.B].map((x, i) => (
+            <View key={x.loanId}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 }}>
+                <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: COLORS[i] }} />
+                <Text style={{ color: C.navy, fontSize: T.small, fontWeight: '700' }}>{shortBank(x.bank)}</Text>
+              </View>
+              {riskRows(x).map(([label, value], k) => <Row key={label} last={k === 2} label={label} value={value} />)}
+            </View>
+          ))}
+        </View>}
+        <P>{t('feeNotice')} {t('estimate')}</P>
+      </Disclosure>
 
-          <FlatList
-            data={pickList}
-            keyExtractor={l => String(l.loanId)}
-            contentContainerStyle={{
-              padding: 16,
-              paddingTop: 0,
-              gap: 12
-            }}
-            ListHeaderComponent={
-              slot === 1
-                ? <P>{t('onlySimilar')}</P>
-                : undefined
-            }
-            renderItem={({ item }) => (
-              <LoanCard
-                loan={item}
-                onPress={() => choose(item)}
-              />
-            )}
-          />
+      <Modal visible={slot !== null} animationType="slide" onRequestClose={() => setSlot(null)}>
+        <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: inset.top }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', padding: 16 }}>
+            <Text style={{ flex: 1, fontSize: T.title, fontWeight: '700', color: C.ink }}>{t('choose')}</Text>
+            <Pressable onPress={() => setSlot(null)} hitSlop={12} accessibilityRole="button" accessibilityLabel="Close"><Icon name="close" color={C.ink} /></Pressable>
+          </View>
+          <FlatList data={pickList} keyExtractor={l => String(l.loanId)} contentContainerStyle={{ padding: 16, paddingTop: 0, gap: 10 }}
+            ListHeaderComponent={slot === 1 ? <P>{t('onlySimilar')}</P> : undefined}
+            renderItem={({ item }) => <LoanCard loan={item} onPress={() => choose(item)} />} />
         </View>
       </Modal>
     </Screen>
   );
 }
-

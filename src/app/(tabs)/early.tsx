@@ -1,16 +1,16 @@
 import Slider from '@react-native-community/slider';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { Text } from '../../ui/text';
 import { CUR, money, pct, shortBank, useData } from '../../lib/data';
 import { EarlyFee, payoff, summary, Terms } from '../../lib/finance';
 import { useI18n } from '../../lib/i18n';
 import { readTerms } from '../../lib/terms';
 import { Chart } from '../../ui/Chart';
-import { Body, C, Card, Chip, H, Note, NumberField, P, R, Row, Screen } from '../../ui/kit';
+import { Badge, Big, C, Card, Disclosure, H, Note, NumberField, P, R, Row, Screen, Segment, sliderStyle, T } from '../../ui/kit';
 
-const Legend = ({ color, text }: { color: string; text: string }) => <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}><View style={{ width: 18, height: 4, borderRadius: 2, backgroundColor: color }} /><P style={{ fontSize: 14 }}>{text}</P></View>;
+const Legend = ({ color, text, dashed }: { color: string; text: string; dashed?: boolean }) => <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><View style={{ width: 20, height: 3, borderRadius: 2, backgroundColor: dashed ? 'transparent' : color, borderTopWidth: dashed ? 3 : 0, borderStyle: 'dashed', borderColor: color }} /><P>{text}</P></View>;
 
 export default function Calculator() {
   const { t, lang } = useI18n(); const { loans } = useData(); const { loan: id } = useLocalSearchParams<{ loan?: string }>();
@@ -40,70 +40,83 @@ const safeTerms: Terms = validInput
 const a = summary(safe, years * 12, safeTerms);
 // Pay the same loan normally for `fast` years, then pay off what is left.
 const early = payoff(safe, years * 12, safeTerms, fast * 12, fee);
-  const track = { minimumTrackTintColor: C.blue, maximumTrackTintColor: C.sky, thumbTintColor: C.deep, step: 1, style: { height: 44 } };
+  const light = { color: '#C9D5EA', fontSize: T.small, fontWeight: '600' } as const;
+  const white = { color: '#fff', fontSize: T.body, fontWeight: '700' } as const;
+  const paid = (b: number[]) => b.map((x) => (safe > 0 ? Math.min(100, Math.max(0, (1 - x / safe) * 100)) : 0));
+  const ok = validInput && years > 1; const gain = early.net >= 0;
+  const Stat = ({ label, value }: { label: string; value: string }) => (
+    <View style={{ flex: 1, gap: 4 }}><P>{label}</P><Text style={{ color: C.ink, fontSize: T.small, fontWeight: '700' }}>{value}</Text></View>
+  );
+  const panel = (
+    <View style={{ gap: 14 }}>
+      {loan ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: 'rgba(255,255,255,0.1)', borderRadius: R.sm, padding: 10 }}>
+          <Badge bank={loan.bankDescription} size={40} />
+          <View style={{ flex: 1 }}>
+            <Text style={white} numberOfLines={1}>{shortBank(loan.bankDescription)}</Text>
+            <Text style={light}>{pct(loan.nominalInterestRate)}{own?.fixedMonths ? `, ${pct(own.laterRate!)} ${t('after')} ${own.fixedMonths / 12} ${t('years')}` : ''}</Text>
+          </View>
+          <Pressable onPress={() => router.setParams({ loan: '' })} hitSlop={8} accessibilityRole="button"><Text style={{ color: C.gold, fontSize: T.small, fontWeight: '700' }}>{t('ownValues')} {'×'}</Text></Pressable>
+        </View>
+      ) : null}
+      <View style={{ flexDirection: 'row', gap: 12 }}>
+        <View style={{ flex: 3 }}><NumberField dark label={t('amount')} value={amount} onChange={setAmount} suffix={CUR[cur]} /></View>
+        <View style={{ flex: 2 }}><NumberField dark label={t('byRate')} value={rate} onChange={setRate} suffix="%" decimals /></View>
+      </View>
+      <View>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><Text style={light}>{t('period')}</Text><Text style={white}>{years} {t('years')}</Text></View>
+        {maxYears > 1 && <Slider {...sliderStyle(true)} accessibilityLabel={t('period')} minimumValue={1} maximumValue={maxYears} value={years} onValueChange={(y) => { setYears(y); if (fast >= y) setFast(Math.max(1, y - 1)); }} />}
+      </View>
+      {years > 1 && <View>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><Text style={light}>{t('payOffIn')}</Text><Text style={[white, { color: C.gold }]}>{fast} {t('years')}</Text></View>
+        <Slider {...sliderStyle(true)} accessibilityLabel={t('payOffIn')} minimumValue={1} maximumValue={years - 1} value={Math.min(fast, years - 1)} onValueChange={setFast} />
+      </View>}
+      <View style={{ gap: 8 }}>
+        <Text style={light}>{t('earlyFeeLabel')}</Text>
+        <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+          <View style={{ flex: 1 }}><Segment dark options={[['pct', '%'], ['fixed', CUR[cur]]]} value={fee.kind} onChange={(k) => setFee({ kind: k, value: k === fee.kind ? fee.value : k === 'pct' ? 1 : 0 })} /></View>
+          <View style={{ flex: 1 }}><NumberField dark label="" value={fee.value} onChange={(n) => setFee({ ...fee, value: Number.isFinite(n) && n >= 0 ? n : 0 })} suffix={fee.kind === 'pct' ? '%' : CUR[cur]} decimals={fee.kind === 'pct'} /></View>
+        </View>
+      </View>
+    </View>
+  );
   return (
-    <Screen title={t('tabEarly')}>
-      <Body>
-        {loan && <Card onPress={() => router.push({ pathname: '/loan/[id]', params: { id: loan.loanId } })}><H>{shortBank(loan.bankDescription)}</H><P>{t('byRate')} {pct(loan.nominalInterestRate)}{own?.fixedMonths ? `, ${pct(own.laterRate!)} ${t('after')} ${own.fixedMonths / 12} ${t('years')}` : ''}</P></Card>}
-        <Card>
-          
-          <View style={{ flexDirection: 'row', gap: 12 }}><View style={{ flex: 3 }}><NumberField label={t('amount')} value={amount} onChange={setAmount} suffix={CUR[cur]} /></View><View style={{ flex: 2 }}><NumberField label={t('byRate')} value={rate} onChange={setRate} suffix="%" decimals /></View></View>
-
-          {!validAmount && (
-  <Note warn>
-    {{
-      en: 'Please enter an amount greater than 0.',
-      sq: 'Ju lutemi vendosni një shumë më të madhe se 0.',
-      mk: 'Внесете износ поголем од 0.'
-    }[lang]}
-  </Note>
-)}
-
-{!validRate && (
-  <Note warn>
-    {{
-      en: 'Please enter a valid non-negative interest rate.',
-      sq: 'Ju lutemi vendosni një normë interesi të vlefshme.',
-      mk: 'Внесете валидна ненегативна каматна стапка.'
-    }[lang]}
-  </Note>
-)}
-
-          <Row label={t('period')} value={`${years} ${t('years')}`} />
-          {maxYears > 1 && <Slider {...track} accessibilityLabel={t('period')} minimumValue={1} maximumValue={maxYears} value={years} onValueChange={(y) => { setYears(y); if (fast >= y) setFast(Math.max(1, y - 1)); }} />}
-          <Row label={t('monthly')} value={money(a.monthly, cur)} strong />
-          {a.laterMonthly ? <Row label={`${t('later')} (${t('after')} ${terms.fixedMonths! / 12} ${t('years')})`} value={money(a.laterMonthly, cur)} /> : null}
-          <Row label={t('interest')} value={money(a.cost, cur)} /><Row label={t('total')} value={money(a.total, cur)} />
+    <Screen title={t('tabEarly')} panel={panel}>
+      {!validAmount && <Note warn>{{ en: 'Please enter an amount greater than 0.', sq: 'Ju lutemi vendosni një shumë më të madhe se 0.', mk: 'Внесете износ поголем од 0.' }[lang]}</Note>}
+      {!validRate && <Note warn>{{ en: 'Please enter a valid non-negative interest rate.', sq: 'Ju lutemi vendosni një normë interesi të vlefshme.', mk: 'Внесете валидна ненегативна каматна стапка.' }[lang]}</Note>}
+      {own?.incomplete && <Note warn>{t('unclear')}</Note>}
+      {ok && <>
+        <Card style={{ backgroundColor: gain ? '#fff' : C.amberBg }}>
+          <P style={{ color: gain ? C.soft : C.amber, fontWeight: '600' }}>{t(gain ? 'youSave' : 'netLoss')}</P>
+          <Big color={gain ? C.green : C.amber}>{money(gain ? early.net : -early.net, cur)}</Big>
+          <View style={{ flexDirection: 'row', gap: 12, borderTopWidth: 1, borderTopColor: C.pale, paddingTop: 14 }}>
+            <Stat label={t('interestSaved')} value={money(early.interestSaved, cur)} />
+            <Stat label={t('feeShort')} value={money(early.feeAmount, cur)} />
+            <Stat label={t('totalPaid')} value={money(early.total, cur)} />
+          </View>
         </Card>
-        {own?.incomplete && <Note warn>{t('unclear')}</Note>}
-
-        {validInput && years > 1 && <Card>
-          <H>{t('early')}</H>
-          <Row label={t('payOffAfter')} value={`${fast} ${t('years')}`} strong />
-          <Slider {...track} accessibilityLabel={t('payOffAfter')} minimumValue={1} maximumValue={years - 1} value={Math.min(fast, years - 1)} onValueChange={setFast} />
-          <P style={{ color: C.ink, fontWeight: '600' }}>{t('earlyFeeLabel')}</P>
-          <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-end' }}>
-            <Chip label={t('feeOfDebt')} on={fee.kind === 'pct'} onPress={() => setFee({ kind: 'pct', value: fee.kind === 'pct' ? fee.value : 1 })} />
-            <Chip label={t('feeFixed')} on={fee.kind === 'fixed'} onPress={() => setFee({ kind: 'fixed', value: fee.kind === 'fixed' ? fee.value : 0 })} />
+        <Card>
+          <H style={{ fontWeight: '700' }}>{t('loanPaid')}</H>
+          <Chart yearWord={t('years')} format={(n) => `${Math.round(n)}%`} marker={early.at} label={`${t('loanPaid')}: ${fast} ${t('years')}`}
+            series={[{ values: paid(early.balances), color: C.green, fill: C.greenBg }, { values: paid(a.plan.map((p) => p.balance)), color: C.navy, dashed: true }]} />
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>
+            <Legend color={C.green} text={`${t('paidOff')}: ${fast} ${t('years')}`} />
+            <Legend color={C.navy} dashed text={`${t('plan')}: ${years} ${t('years')}`} />
           </View>
-          <NumberField label={t('earlyFeeLabel')} value={fee.value} onChange={(n) => setFee({ ...fee, value: Number.isFinite(n) && n >= 0 ? n : 0 })} suffix={fee.kind === 'pct' ? '%' : CUR[cur]} decimals={fee.kind === 'pct'} />
-          <P style={{ fontSize: 12 }}>{t('feeCheck')}</P>
-          <View style={{ backgroundColor: early.net >= 0 ? C.greenBg : C.amberBg, borderRadius: R.sm, padding: 14, gap: 2 }}>
-            <Text style={{ color: early.net >= 0 ? C.green : C.amber, fontSize: 14, fontWeight: '600' }}>{t(early.net >= 0 ? 'netSaving' : 'netLoss')}</Text>
-            <Text style={{ color: early.net >= 0 ? C.green : C.amber, fontSize: 26, fontWeight: '700' }}>{money(early.net, cur)}</Text>
+        </Card>
+        <Disclosure title={t('details')}>
+          <View>
+            <Row label={t('monthly')} value={money(a.monthly, cur)} />
+            {a.laterMonthly ? <Row label={`${t('later')} (${t('after')} ${terms.fixedMonths! / 12} ${t('years')})`} value={money(a.laterMonthly, cur)} /> : null}
+            <Row label={t('paidUntil')} value={money(early.paidSoFar, cur)} />
+            <Row label={t('leftToPay')} value={money(early.left, cur)} />
+            <Row label={t('totalPlanned')} value={money(early.full.total, cur)} />
+            <Row last label={t('interest')} value={money(a.cost, cur)} />
           </View>
-          <Row label={t('paidUntil')} value={money(early.paidSoFar, cur)} />
-          <Row label={t('leftToPay')} value={money(early.left, cur)} />
-          <Row label={t('interestSaved')} value={money(early.interestSaved, cur)} />
-          <Row label={t('earlyFeeLabel')} value={`- ${money(early.feeAmount, cur)}`} />
-          <Row label={t('totalEarly')} value={money(early.total, cur)} strong />
-          <Row label={t('totalPlanned')} value={money(early.full.total, cur)} />
-          <P style={{ fontWeight: '600', color: C.ink }}>{t('debtLeft')}</P>
-          <Chart yearWord={t('years')} marker={early.at} label={`${t('paidOff')}: ${fast} ${t('years')}`} series={[{ values: early.balances, color: C.green, fill: C.greenBg }, { values: a.plan.map((p) => p.balance), color: C.blue, dashed: true }]} />
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}><Legend color={C.blue} text={`${t('plan')}: ${years} ${t('years')}`} /><Legend color={C.green} text={`${t('paidOff')}: ${fast} ${t('years')}`} /></View>
-          <P style={{ fontSize: 13 }}>{t('estimate')}</P>
-        </Card>}
-      </Body>
+          <P>{t('feeCheck')}</P>
+          <P>{t('estimate')}</P>
+        </Disclosure>
+      </>}
     </Screen>
   );
 }

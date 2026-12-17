@@ -1,103 +1,56 @@
-import { useMemo, useState } from 'react';
-import { FlatList, Linking, Modal, Pressable, ScrollView, View } from 'react-native';
+import { ReactNode, useMemo, useState } from 'react';
+import { FlatList, Modal, Pressable, ScrollView, View } from 'react-native';
 import { Text } from './text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CUR, day, Deposit, Loan, money, pct, shortBank, useData } from '../lib/data';
-import { isExpired } from '../lib/match';
 import { Key, useI18n } from '../lib/i18n';
-import { byTotalCost, needsDeposit, readTerms } from '../lib/terms';
-import { Badge, Button, C, Card, Chip, H, Icon, P, R } from './kit';
+import { byTotalCost } from '../lib/terms';
+import { Badge, Button, C, Card, Chip, Disclosure, H, Icon, P, R, Screen, T } from './kit';
 
-export const DataBar = () => {
-  const { source, loans, reload } = useData(); const { t } = useI18n();
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-      <Icon name="clock" size={18} color={C.soft} />
-      <Text style={{ color: C.soft, fontSize: 14, flexShrink: 1 }}>{source === 'loading' ? t('loading') : `${t(source)} ${loans[0] ? day(loans[0].timestamp) : ''}`}</Text>
-      {source === 'saved' && <Pressable onPress={reload} hitSlop={10} accessibilityRole="button"><Text style={{ color: C.blue, fontSize: 14, fontWeight: '600' }}>{t('retry')}</Text></Pressable>}
-    </View>
-  );
-};
-
-const Cell = ({ label, value, wide }: { label: string; value: string; wide?: boolean }) => (
-  <View style={{ flex: wide ? 1.5 : 1, gap: 1 }}>
-    <Text style={{ color: C.soft, fontSize: 11 }} numberOfLines={1}>{label}</Text>
-    <Text style={{ color: C.ink, fontSize: 13, fontWeight: '600' }} numberOfLines={1}>{value}</Text>
-  </View>
-);
-const Head = ({ bank, sub, rate, rateLabel }: { bank: string; sub: string; rate: string; rateLabel: string }) => (
-  <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-    <Badge bank={bank} />
-    <View style={{ flex: 1, gap: 1 }}><H>{shortBank(bank)}</H><P>{sub}</P></View>
-    <View style={{ alignItems: 'flex-end' }}><Text style={{ fontSize: 20, fontWeight: '600', color: C.blue }}>{rate}</Text><Text style={{ color: C.soft, fontSize: 11 }}>{rateLabel}</Text></View>
-  </View>
-);
-const cells = { flexDirection: 'row', gap: 10, borderTopWidth: 1, borderTopColor: C.pale, paddingTop: 10 } as const;
-const warn = { color: C.amber, fontSize: 12, fontWeight: '600' } as const;
-const web = (u?: string) => (u && /^https?:/.test(u) ? u : '');
-/** Same as sporedi's last two columns: the bank's short extra info, when it was updated, and a link to the product page. */
-const Foot = ({ info, time, url }: { info: string; time: string; url: string }) => {
-  const { t } = useI18n();
-  return (
-    <>
-      {!!info && <Text style={{ color: C.soft, fontSize: 12, lineHeight: 17 }} numberOfLines={2}>{info}</Text>}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, borderTopWidth: 1, borderTopColor: C.pale, paddingTop: 8 }}>
-        <Text style={{ flex: 1, color: C.soft, fontSize: 11 }}>{t('updated')} {day(time)}</Text>
-        {!!web(url) && <Pressable onPress={() => Linking.openURL(url)} hitSlop={10} accessibilityRole="link" style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-          <Text style={{ color: C.blue, fontSize: 12, fontWeight: '600', textDecorationLine: 'underline' }}>{t('visit')}</Text><Icon name="next" size={14} color={C.gold} />
-        </Pressable>}
+/** One compact offer row: logo, bank and type on the left, the main rate on the right, one grey line under. */
+const OfferRow = ({ bank, sub, rate, rateSub, line, onPress }: { bank: string; sub: string; rate: string; rateSub?: string; line: string; onPress: () => void }) => (
+  <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => ({ backgroundColor: '#fff', borderRadius: R.md, padding: 16, gap: 8, boxShadow: '0 4px 14px rgba(1,36,82,0.06)', opacity: pressed ? 0.85 : 1 })}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+      <Badge bank={bank} size={40} />
+      <View style={{ flex: 1, gap: 1 }}>
+        <Text style={{ color: C.ink, fontSize: T.body, fontWeight: '600' }} numberOfLines={1}>{shortBank(bank)}</Text>
+        <Text style={{ color: C.soft, fontSize: T.small }} numberOfLines={1}>{sub}</Text>
       </View>
-    </>
-  );
-};
-/** The "Важни информации" box from under sporedi's tables, same wording. */
-export const Important = ({ kind }: { kind: 'loan' | 'deposit' }) => {
-  const { t } = useI18n();
-  return (
-    <View style={{ backgroundColor: '#fff', borderWidth: 1, borderColor: C.line, borderRadius: R.md, padding: 16, gap: 8 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Icon name="info" size={18} /><H>{t('important')}</H></View>
-      {(['imp1', 'imp2', 'imp3'] as const).map((k) => <View key={k} style={{ flexDirection: 'row', gap: 8 }}><Text style={{ color: C.gold, fontSize: 13 }}>{'\u2022'}</Text><P style={{ flex: 1, fontSize: 12, lineHeight: 17 }}>{t(k)}</P></View>)}
-      <Text style={{ color: C.amber, backgroundColor: C.amberBg, padding: 8, fontSize: 12, lineHeight: 17 }}>{t(kind === 'loan' ? 'impLoan' : 'impDeposit')}</Text>
+      <View style={{ alignItems: 'flex-end' }}>
+        <Text style={{ color: C.navy, fontSize: T.title, fontWeight: '700' }}>{rate}</Text>
+        {rateSub ? <Text style={{ color: C.soft, fontSize: T.small }}>{rateSub}</Text> : null}
+      </View>
     </View>
-  );
-};
+    <Text style={{ color: C.soft, fontSize: T.small }} numberOfLines={1}>{line}</Text>
+  </Pressable>
+);
 
 export const LoanCard = ({ loan, onPress }: { loan: Loan; onPress: () => void }) => {
-  const { t, v } = useI18n(); const terms = readTerms(loan);
-  return (
-    <Card onPress={onPress}>
-      <Head bank={loan.bankDescription} sub={v(loan.loanTypeDescription)} rate={pct(loan.totalCostRate)} rateLabel={t('byCost')} />
-      <View style={cells}>
-        <Cell label={t('byRate')} value={pct(loan.nominalInterestRate)} />
-        <Cell wide label={t('maxAmount')} value={money(loan.maxAmount, loan.currencyDescription)} />
-        <Cell label={t('maxTerm')} value={`${loan.deadlineMonths} ${t('mo')}`} />
-      </View>
-      {needsDeposit(loan) && <Text style={warn}>{t('needsDeposit')}</Text>}
-      {(terms.fixedMonths && terms.laterRate! > terms.rate) ? <Text style={warn}>{pct(terms.laterRate!)} {t('after')} {terms.fixedMonths / 12} {t('years')}</Text> : null}
-      <Foot info={loan.additionalData} time={loan.timestamp} url={loan.urlLoan} />
-    </Card>
-  );
+  const { t, v } = useI18n();
+  return <OfferRow bank={loan.bankDescription} sub={v(loan.loanTypeDescription)} rate={pct(loan.totalCostRate)} rateSub={`${t('byRate')} ${pct(loan.nominalInterestRate)}`}
+    line={`${t('upTo')} ${money(loan.maxAmount, loan.currencyDescription)} · ${t('upTo')} ${loan.deadlineMonths} ${t('mo')}`} onPress={onPress} />;
 };
 export const DepositCard = ({ d, onPress }: { d: Deposit; onPress: () => void }) => {
   const { t, v } = useI18n();
+  return <OfferRow bank={d.bankDescription} sub={d.isSightDeposit ? t('sight') : `${d.deadlineMonths} ${t('mo')}`} rate={pct(d.nominalInterestRate)}
+    line={`${t('from')} ${d.maxAmount > 0 ? money(d.maxAmount, d.currencyDescription) : CUR[d.currencyDescription]} · ${v(d.interesetRateTypeDescription)}`} onPress={onPress} />;
+};
+
+/** The "Важни информации" box from under sporedi's tables, same wording, closed to one line. */
+export const Important = ({ kind }: { kind: 'loan' | 'deposit' }) => {
+  const { t } = useI18n();
   return (
-    <Card onPress={onPress}>
-      <Head bank={d.bankDescription} sub={t('deposits')} rate={pct(d.nominalInterestRate)} rateLabel={t('byRate')} />
-      <View style={cells}>
-        <Cell label={t('period')} value={d.isSightDeposit ? t('sight') : `${d.deadlineMonths} ${t('mo')}`} />
-        <Cell wide label={t('minAmount')} value={d.maxAmount > 0 ? money(d.maxAmount, d.currencyDescription) : CUR[d.currencyDescription]} />
-        <Cell label={t('rateShort')} value={v(d.interesetRateTypeDescription)} />
-      </View>
-      {isExpired(d.additionalData) && <Text style={warn}>{t('expired')}</Text>}
-      <Foot info={d.additionalData} time={d.timestamp} url={d.urlDeposit} />
-    </Card>
+    <Disclosure title={t('important')}>
+      {(['imp1', 'imp2', 'imp3'] as const).map((k) => <View key={k} style={{ flexDirection: 'row', gap: 8 }}><Text style={{ color: C.gold, fontSize: T.small }}>{'•'}</Text><P style={{ flex: 1 }}>{t(k)}</P></View>)}
+      <P style={{ color: C.amber }}>{t(kind === 'loan' ? 'impLoan' : 'impDeposit')}</P>
+    </Disclosure>
   );
 };
 
 type Group = { key: string; label: string; options: { value: string; label: string }[]; test: (item: any, value: string) => boolean };
 const uniq = (a: string[]) => [...new Set(a)];
-/** Shared list screen body: quick currency chips, filter sheet, sorting. */
-export function OfferList<T extends Loan | Deposit>({ items, kind, render, id }: { items: T[]; kind: 'loan' | 'deposit'; render: (x: T) => any; id: (x: T) => number }) {
+/** The Search screen body: navy panel with the switch, filters and sort, then the list. */
+export function OfferList<T extends Loan | Deposit>({ items, kind, render, id, title, head }: { items: T[]; kind: 'loan' | 'deposit'; render: (x: T) => any; id: (x: T) => number; title: string; head: ReactNode }) {
   const { t, v } = useI18n(); const inset = useSafeAreaInsets();
   const {
   loanDeadlines,
@@ -157,37 +110,44 @@ const months = kind === 'loan'
   const arrow = sort.dir === 1 ? '\u2191' : '\u2193';
   const active = Object.values(f).filter(Boolean).length;
   const pick = (k: string, val: string) => setF((o) => ({ ...o, [k]: o[k] === val ? '' : val }));
+  // Short name of the current sort for the button ("Подреди: СВТ ↑")
+  const sortName = current[0] === 'cost' ? t('svtShort') : current[0] === 'rate' ? t('byRate') : t(current[1]);
+  // The newest update among these offers
+  const newest = items.reduce((m, x) => (x.timestamp > m ? x.timestamp : m), '');
+  const chips = groups.filter((g) => f[g.key]).map((g) => ({ key: g.key, label: g.options.find((o) => o.value === f[g.key])?.label ?? f[g.key] }));
+  const pill = { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#fff', borderRadius: R.pill, paddingHorizontal: 16, height: 40 } as const;
   return (
-    <>
-      <View style={{ backgroundColor: '#fff', borderBottomWidth: 1, borderColor: C.line }}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, paddingVertical: 10, gap: 8 }}>
-          <Pressable onPress={() => setOpen(true)} accessibilityRole="button" style={{ flexDirection: 'row', gap: 8, alignItems: 'center', backgroundColor: C.blue, borderRadius: R.sm, paddingHorizontal: 14, height: 36 }}>
-            <Icon name="filter" color="#fff" size={18} /><Text style={{ color: '#fff', fontWeight: '600', fontSize: 15 }}>{t('filter')}{active ? ` (${active})` : ''}</Text>
-          </Pressable>
-        </ScrollView>
+    <Screen title={title} scroll={false} panel={<>
+      {head}
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        <Pressable onPress={() => setOpen(true)} accessibilityRole="button" style={pill}>
+          <Icon name="filter" size={18} color={C.navy} /><Text style={{ color: C.navy, fontWeight: '700', fontSize: T.small }}>{t('filter')}{active ? ` (${active})` : ''}</Text>
+        </Pressable>
+        <Pressable onPress={() => setOpen(true)} accessibilityRole="button" style={[pill, { flex: 1, backgroundColor: 'rgba(255,255,255,0.14)' }]}>
+          <Text style={{ color: '#fff', fontWeight: '600', fontSize: T.small, flexShrink: 1 }} numberOfLines={1}>{t('sort')}: {sortName} <Text style={{ color: C.gold, fontWeight: '700' }}>{arrow}</Text></Text>
+        </Pressable>
       </View>
-      <FlatList data={shown} keyExtractor={(x) => String(id(x))} renderItem={({ item }) => render(item)} contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 32 }}
-        ListHeaderComponent={<View style={{ gap: 4 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <P style={{ flex: 1, fontWeight: '600', color: C.ink }}>{shown.length} {t('offers')}</P>
-            <Text style={{ flexShrink: 1, color: C.soft, fontSize: 12, fontWeight: '600' }} numberOfLines={1}>{t('sort')}: {t(current[1])} {arrow}</Text>
-          </View>
-          <DataBar /></View>}
-        ListFooterComponent={<Important kind={kind} />}
+      {chips.length > 0 && <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {chips.map((c) => <Chip key={c.key} dark label={c.label} onRemove={() => setF((o) => ({ ...o, [c.key]: '' }))} />)}
+      </View>}
+    </>}>
+      <FlatList data={shown} keyExtractor={(x) => String(id(x))} renderItem={({ item }) => render(item)} contentContainerStyle={{ padding: 16, gap: 10, paddingBottom: 32 }}
+        ListHeaderComponent={<P>{shown.length} {t('offers')}{newest ? ` · ${t('updated')} ${day(newest)}` : ''}</P>}
+        ListFooterComponent={<View style={{ marginTop: 6 }}><Important kind={kind} /></View>}
         ListEmptyComponent={<Card><P>{t('none')}</P><Button ghost label={t('clear')} onPress={() => setF({})} /></Card>} />
       <Modal visible={open} animationType="slide" onRequestClose={() => setOpen(false)}>
         <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: inset.top, paddingBottom: inset.bottom }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', padding: 16 }}>
-            <Text style={{ flex: 1, fontSize: 22, fontWeight: '600', color: C.ink }}>{t('filter')}</Text>
+            <Text style={{ flex: 1, fontSize: T.title, fontWeight: '700', color: C.ink }}>{t('filter')}</Text>
             <Pressable onPress={() => setOpen(false)} hitSlop={12} accessibilityRole="button" accessibilityLabel="Close"><Icon name="close" color={C.ink} /></Pressable>
           </View>
           <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 0, gap: 20 }}>
             <View style={{ gap: 8 }}><H>{t('sort')}</H><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{sorts.map(([k, l, , first]) => <Chip key={k} label={sort.key === k ? `${t(l)} ${arrow}` : t(l)} on={sort.key === k} onPress={() => pickSort(k, first)} />)}</View></View>
             {groups.map((g) => <View key={g.key} style={{ gap: 8 }}><H>{g.label}</H><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{g.options.map((o) => <Chip key={o.value} label={o.label} on={f[g.key] === o.value} onPress={() => pick(g.key, o.value)} />)}</View></View>)}
           </ScrollView>
-          <View style={{ flexDirection: 'row', gap: 10, padding: 16 }}><View style={{ flex: 1 }}><Button ghost label={t('clear')} onPress={() => setF({})} /></View><View style={{ flex: 2 }}><Button label={`${t('show')} ${shown.length}`} onPress={() => setOpen(false)} /></View></View>
+          <View style={{ flexDirection: 'row', gap: 10, padding: 16 }}><View style={{ flex: 1 }}><Button ghost arrow={false} label={t('clear')} onPress={() => setF({})} /></View><View style={{ flex: 2 }}><Button label={`${t('show')} ${shown.length}`} onPress={() => setOpen(false)} /></View></View>
         </View>
       </Modal>
-    </>
+    </Screen>
   );
 }

@@ -1,106 +1,170 @@
-import { ReactNode, useState } from 'react';
+import { ReactNode, useId, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, TextInput, View, ViewStyle } from 'react-native';
 import { Text } from './text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import logos from '../data/logos.json';
 import { shortBank } from '../lib/data';
 
-// Colours taken from the stylesheet of www.nbrm.mk. Change them here and the whole app follows.
+// Colours from the stylesheet of www.nbrm.mk. Change them here and the whole app follows.
 export const C = {
-  blue: '#002F6A', deep: '#012452', hero: '#012452', mid: '#063880', sky: '#6D86AE', pale: '#EBEFF5', bg: '#EBEFF5', card: '#FFFFFF', gold: '#D1AC66', goldSoft: '#D1AC66',
-  ink: '#1A2342', soft: '#555F78', line: '#D5DCE7', green: '#14694E', greenBg: '#EAF4EF', amber: '#7A5000', amberBg: '#FBF5E6', coral: '#A63A27',
+  navy: '#012452', blue: '#002F6A', mid: '#063880', deep: '#012452', sky: '#8FA6C8', pale: '#EBEFF5', bg: '#EBEFF5', card: '#FFFFFF',
+  gold: '#D1AC66', ink: '#1A2342', soft: '#5B6680', line: '#E1E6EE', field: '#F3F6FA',
+  green: '#14694E', greenBg: '#E6F3EC', amber: '#7A5000', amberBg: '#FBF3E2',
 };
-/** Corner radius. Small on purpose: this is a public institution's app. */
-export const R = { sm: 4, md: 6 };
-// Line icons drawn for this app, in the style of sporedi.nbrm.mk (document and bank with a percent).
+/** nbrm.mk style gradients, only for the top panels and the main entry points. */
+export const G = { navy: ['#012452', '#063880'], light: ['#1D5BA6', '#4F8FD8'], gold: ['#B88E45', '#D9B878'] } as const;
+/** The only three text sizes in the app. */
+export const T = { title: 24, body: 16, small: 13 } as const;
+export const R = { sm: 12, md: 16, pill: 999 };
+const shadow = { boxShadow: '0 6px 20px rgba(1, 36, 82, 0.08)' } as ViewStyle;
+
+// Line icons drawn for this app.
 const ICONS = {
   home: 'M3.5 11 12 4l8.5 7M6 9.5V20h12V9.5M10 20v-5.5h4V20',
   loan: 'M6 3h9l4 4v14H6zM15 3v4h4M9.5 17l5-6M9.8 11.4h.4M14.2 16.6h.4',
   deposit: 'M3 9l9-5 9 5zM5.5 11v6M9.8 11v6M14.2 11v6M18.5 11v6M3 20h18',
-  offers: 'M5 4h14v16H5zM8 8.5h8M8 12h8M8 15.5h5',
   calc: 'M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4v4.2h4.2M12 8v4.2l3 1.8',
-  compare: 'M12 4v16M7 20h10M4 7h16M4 7l-2 6h5zM20 7l-3 6h5z',
-  bars: 'M3 20h18M6 20v-8h3v8M11 20V8h3v12M16 20V4h3v16',
   trend: 'M3 20h18M4 16l5-5 4 3 7-8M15 6h5v5',
-  car: 'M4 16v-4l2-5h12l2 5v4zM4 12h16M7 16v2M17 16v2M7.5 14h.01M16.5 14h.01', person: 'M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 4-6 8-6s8 2 8 6', leaf: 'M5 19C5 10 11 5 20 4c0 9-4 15-12 15M5 21c1-5 4-8 8-10', search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5', book: 'M4 5c3-1 6-1 8 1 2-2 5-2 8-1v14c-3-1-6-1-8 1-2-2-5-2-8-1zM12 6v14',
-  up: 'M12 20V5M6 11l6-6 6 6', down: 'M12 4v15M6 13l6 6 6-6', equal: 'M5 9h14M5 15h14', info: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5M12 8h.01',
-  next: 'M9 5l7 7-7 7', back: 'M15 5l-7 7 7 7', filter: 'M4 6h16M7 12h10M10 18h4', close: 'M6 6l12 12M18 6 6 18', clock: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2',
+  search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5',
+  info: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5M12 8h.01',
+  back: 'M15 5l-7 7 7 7', filter: 'M4 6h16M7 12h10M10 18h4', close: 'M6 6l12 12M18 6 6 18', clock: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2',
 };
 export type IconName = keyof typeof ICONS;
 export const Icon = ({ name, color = C.blue, size = 24 }: { name: IconName; color?: string; size?: number }) => (
-  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none"><Path d={ICONS[name]} stroke={color} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="miter" /></Svg>
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none"><Path d={ICONS[name]} stroke={color} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" /></Svg>
 );
+export const Arrow = ({ color = C.gold }: { color?: string }) => <Text style={{ color, fontSize: T.body, fontWeight: '700' }}>{'→'}</Text>;
 
-export function Screen({ title, children, right, onBack }: { title: string; children: ReactNode; right?: ReactNode; onBack?: () => void }) {
-  const top = useSafeAreaInsets().top;
+/** A block filled with one of the nbrm gradients (diagonal). */
+export function Gradient({ colors, style, children, radius = 0 }: { colors: readonly string[]; style?: ViewStyle; children?: ReactNode; radius?: number }) {
+  const id = 'g' + useId().replace(/[^a-zA-Z0-9]/g, '');
   return (
-    <View style={{ flex: 1, backgroundColor: C.bg }}>
-      <View style={[s.bar, { paddingTop: top + 10 }]}>
-        {onBack && <Pressable onPress={onBack} hitSlop={12} accessibilityRole="button" accessibilityLabel="Back"><Icon name="back" color="#fff" /></Pressable>}
-        <Text style={s.barTitle} numberOfLines={1} accessibilityRole="header">{title}</Text>{right}
-      </View>
+    <View style={[{ borderRadius: radius, overflow: 'hidden' }, style]}>
+      <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" preserveAspectRatio="none">
+        <Defs><LinearGradient id={id} x1="0" y1="0" x2="1" y2="1">{colors.map((c, i) => <Stop key={i} offset={i / (colors.length - 1)} stopColor={c} />)}</LinearGradient></Defs>
+        <Rect width="100%" height="100%" fill={`url(#${id})`} />
+      </Svg>
       {children}
     </View>
   );
 }
-export const Body = ({ children }: { children: ReactNode }) => (
-  <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">{children}</ScrollView>
-);
-export const Card = ({ children, style, onPress }: { children: ReactNode; style?: ViewStyle; onPress?: () => void }) =>
-  onPress ? <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [s.card, style, pressed && { backgroundColor: C.pale }]}>{children}</Pressable>
-    : <View style={[s.card, style]}>{children}</View>;
-export const H = ({ children }: { children: ReactNode }) => <Text style={s.h}>{children}</Text>;
-export const P = ({ children, style }: { children: ReactNode; style?: any }) => <Text style={[s.p, style]}>{children}</Text>;
-/** Small capital heading above a block, with the gold mark used across the app. */
-export const Section = ({ children }: { children: ReactNode }) => (
-  <View style={s.section}><View style={s.mark} /><Text accessibilityRole="header" style={s.sectionText}>{children}</Text></View>
-);
-/** Two or three choices shown as underlined tabs. */
-export function Segment<T extends string>({ options, value, onChange }: { options: [T, string][]; value: T; onChange: (v: T) => void }) {
+
+/**
+ * Every screen: a navy gradient panel on top (title, optional back arrow, optional inputs),
+ * then the content on the light background.
+ */
+export function Screen({ title, sub, panel, children, onBack, scroll = true }: { title: string; sub?: string; panel?: ReactNode; children: ReactNode; onBack?: () => void; scroll?: boolean }) {
+  const top = useSafeAreaInsets().top;
+  const head = (
+    <Gradient colors={G.navy} style={{ paddingTop: top + 14, paddingHorizontal: 20, paddingBottom: 22, gap: 14, borderBottomLeftRadius: R.md, borderBottomRightRadius: R.md }} radius={0}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        {onBack && <Pressable onPress={onBack} hitSlop={12} accessibilityRole="button" accessibilityLabel="Back"><Icon name="back" color="#fff" /></Pressable>}
+        <Text style={{ flex: 1, color: '#fff', fontSize: T.title, lineHeight: 31, fontWeight: '700' }} accessibilityRole="header">{title}</Text>
+      </View>
+      {sub ? <Text style={{ color: '#C9D5EA', fontSize: T.small, lineHeight: 19 }}>{sub}</Text> : null}
+      {panel}
+    </Gradient>
+  );
   return (
-    <View style={s.segment}>{options.map(([k, label]) => (
-      <Pressable key={k} onPress={() => onChange(k)} accessibilityRole="tab" accessibilityState={{ selected: k === value }} style={[s.segmentItem, k === value && { borderBottomColor: C.gold }]}>
-        <Text style={{ color: k === value ? C.blue : C.soft, fontSize: 14, fontWeight: '600' }}>{label}</Text>
-      </Pressable>))}
+    <View style={{ flex: 1, backgroundColor: C.bg }}>
+      {scroll
+        ? <ScrollView contentContainerStyle={{ paddingBottom: 40 }} keyboardShouldPersistTaps="handled">{head}<View style={{ padding: 16, gap: 16 }}>{children}</View></ScrollView>
+        : <>{head}{children}</>}
     </View>
   );
 }
+/** Content area. Screen already scrolls, so this only spaces the blocks. */
+export const Body = ({ children }: { children: ReactNode }) => <View style={{ gap: 16 }}>{children}</View>;
+export const Card = ({ children, style, onPress }: { children: ReactNode; style?: ViewStyle; onPress?: () => void }) =>
+  onPress ? <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [s.card, style, pressed && { opacity: 0.85 }]}>{children}</Pressable>
+    : <View style={[s.card, style]}>{children}</View>;
+/** 24 bold */
+export const Big = ({ children, color = C.ink }: { children: ReactNode; color?: string }) => <Text style={{ color, fontSize: T.title, lineHeight: 31, fontWeight: '700' }}>{children}</Text>;
+/** 16, for headings inside cards and sentences */
+export const H = ({ children, style }: { children: ReactNode; style?: any }) => <Text style={[s.h, style]}>{children}</Text>;
+/** 13, small grey labels */
+export const P = ({ children, style }: { children: ReactNode; style?: any }) => <Text style={[s.p, style]}>{children}</Text>;
+/** Small capital heading above a block, with the gold mark. */
+export const Section = ({ children }: { children: ReactNode }) => (
+  <View style={s.section}><View style={s.mark} /><Text accessibilityRole="header" style={s.sectionText}>{children}</Text></View>
+);
+/** Two choices as a pill switch. `dark` = on the navy panel. */
+export function Segment<K extends string>({ options, value, onChange, dark }: { options: [K, string][]; value: K; onChange: (v: K) => void; dark?: boolean }) {
+  return (
+    <View style={{ flexDirection: 'row', backgroundColor: dark ? 'rgba(255,255,255,0.12)' : C.field, borderRadius: R.pill, padding: 4 }}>{options.map(([k, label]) => {
+      const on = k === value;
+      return (
+        <Pressable key={k} onPress={() => onChange(k)} accessibilityRole="tab" accessibilityState={{ selected: on }}
+          style={{ flex: 1, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: R.pill, backgroundColor: on ? '#fff' : 'transparent' }}>
+          <Text style={{ color: on ? C.navy : dark ? '#fff' : C.soft, fontSize: T.small, fontWeight: '700' }}>{label}</Text>
+        </Pressable>
+      );
+    })}</View>
+  );
+}
 export const Note = ({ children, warn }: { children: ReactNode; warn?: boolean }) => (
-  <View style={{ backgroundColor: warn ? C.amberBg : '#fff', borderLeftWidth: 3, borderLeftColor: warn ? C.gold : C.blue, padding: 12 }}><Text style={{ color: warn ? C.amber : C.ink, fontSize: 13, lineHeight: 19 }}>{children}</Text></View>
+  <View style={{ backgroundColor: warn ? C.amberBg : C.field, borderRadius: R.sm, padding: 14 }}><Text style={{ color: warn ? C.amber : C.ink, fontSize: T.small, lineHeight: 19 }}>{children}</Text></View>
 );
-export const Button = ({ label, onPress, ghost }: { label: string; onPress: () => void; ghost?: boolean }) => (
-  <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [s.btn, ghost && s.ghost, pressed && { opacity: 0.8 }]}>
-    <Text style={{ color: ghost ? C.blue : '#fff', fontSize: 14, fontWeight: '600', textAlign: 'center' }}>{label}</Text>
+/** Pill button with an arrow, like nbrm.mk's "Кон порталот →". `ghost` = light pill. */
+export const Button = ({ label, onPress, ghost, arrow = true }: { label: string; onPress: () => void; ghost?: boolean; arrow?: boolean }) => (
+  <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [s.btn, ghost && { backgroundColor: '#fff', ...shadow }, pressed && { opacity: 0.85 }]}>
+    <Text style={{ color: ghost ? C.navy : '#fff', fontSize: T.body, fontWeight: '600', textAlign: 'center', flexShrink: 1 }}>{label}</Text>
+    {arrow && <Arrow color={ghost ? C.gold : C.gold} />}
   </Pressable>
 );
-export const Chip = ({ label, on, onPress }: { label: string; on?: boolean; onPress: () => void }) => (
-  <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: !!on }} style={[s.chip, on && { backgroundColor: C.blue, borderColor: C.blue }]}>
-    <Text style={{ color: on ? '#fff' : C.ink, fontSize: 13, fontWeight: on ? '600' : '500' }}>{label}</Text>
+/** Pill choice. `onRemove` adds a × to take an active filter off. `dark` = on the navy panel. */
+export const Chip = ({ label, on, onPress, onRemove, dark }: { label: string; on?: boolean; onPress?: () => void; onRemove?: () => void; dark?: boolean }) => (
+  <Pressable onPress={onRemove ?? onPress} accessibilityRole="button" accessibilityState={{ selected: !!on }}
+    style={[s.chip, dark && { backgroundColor: 'rgba(255,255,255,0.14)' }, on && { backgroundColor: dark ? '#fff' : C.navy }]}>
+    <Text style={{ color: on ? (dark ? C.navy : '#fff') : dark ? '#fff' : C.ink, fontSize: T.small, fontWeight: '600' }}>{label}{onRemove ? '  ×' : ''}</Text>
   </Pressable>
 );
-export function Row({ label, value, strong, help }: { label: string; value: string; strong?: boolean; help?: string }) {
+/** Label and value on one line. `help` adds a "?" that opens a short explanation. */
+export function Row({ label, value, strong, help, last }: { label: string; value: string; strong?: boolean; help?: string; last?: boolean }) {
   const [open, setOpen] = useState(false);
-  const line = <View style={s.row}><View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 7 }}><Text style={[s.p, { flexShrink: 1 }]}>{label}</Text>{help && <View style={s.q}><Text style={{ color: C.blue, fontSize: 11, fontWeight: '600' }}>?</Text></View>}</View><Text style={{ fontSize: strong ? 17 : 14, fontWeight: '600', color: C.ink, textAlign: 'right', flexShrink: 1 }}>{value}</Text></View>;
+  const line = (
+    <View style={[s.row, last && { borderBottomWidth: 0 }]}>
+      <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 7 }}>
+        <Text style={[s.p, { flexShrink: 1 }]}>{label}</Text>
+        {help && <View style={s.q}><Text style={{ color: C.blue, fontSize: 11, fontWeight: '700' }}>?</Text></View>}
+      </View>
+      <Text style={{ fontSize: T.body, fontWeight: strong ? '700' : '600', color: C.ink, textAlign: 'right', flexShrink: 1 }}>{value}</Text>
+    </View>
+  );
   if (!help) return line;
   return <Pressable onPress={() => setOpen(!open)} accessibilityRole="button" accessibilityHint={help}>{line}{open && <Note>{help}</Note>}</Pressable>;
 }
+/** A row that opens and closes its content ("Детали ▾"). */
+export function Disclosure({ title, children, start = false, plain }: { title: string; children: ReactNode; start?: boolean; plain?: boolean }) {
+  const [open, setOpen] = useState(start);
+  return (
+    <View style={plain ? { gap: 10 } : [s.card, { gap: 12 }]}>
+      <Pressable onPress={() => setOpen(!open)} accessibilityRole="button" accessibilityState={{ expanded: open }} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <Text style={[s.h, { flex: 1 }]}>{title}</Text>
+        <Text style={{ color: C.gold, fontSize: T.body, fontWeight: '700' }}>{open ? '▴' : '▾'}</Text>
+      </Pressable>
+      {open && children}
+    </View>
+  );
+}
 const LOGOS = logos as Record<string, string>;
 /** The bank's logo from the official API, or its first letter. */
-export const Badge = ({ bank }: { bank: string }) => (
-  <View style={s.badge}>
+export const Badge = ({ bank, size = 44 }: { bank: string; size?: number }) => (
+  <View style={[s.badge, { width: size, height: size }]}>
     {LOGOS[bank]
-      ? <Image source={{ uri: `data:image/png;base64,${LOGOS[bank]}` }} style={{ width: 34, height: 34 }} resizeMode="contain" />
-      : <Text style={{ color: C.blue, fontSize: 16, fontWeight: '700' }}>{shortBank(bank).replace(/^Штедилн\S+\s+/, '')[0]}</Text>}
+      ? <Image source={{ uri: `data:image/png;base64,${LOGOS[bank]}` }} style={{ width: size - 10, height: size - 10 }} resizeMode="contain" />
+      : <Text style={{ color: C.blue, fontSize: T.body, fontWeight: '700' }}>{shortBank(bank).replace(/^Штедилн\S+\s+/, '')[0]}</Text>}
   </View>
 );
-export function NumberField({ label, value, onChange, suffix, decimals }: { label: string; value: number; onChange: (n: number) => void; suffix?: string; decimals?: boolean }) {
+/** Number input. `dark` = on the navy panel. */
+export function NumberField({ label, value, onChange, suffix, decimals, dark }: { label: string; value: number; onChange: (n: number) => void; suffix?: string; decimals?: boolean; dark?: boolean }) {
   const [draft, setDraft] = useState<string | null>(null);
   const shown = decimals ? String(value).replace('.', ',') : Math.round(value).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   return (
     <View style={{ flex: 1, gap: 6 }}>
-      <Text style={{ color: C.soft, fontSize: 14, fontWeight: '600' }}>{label}</Text>
-      <View style={s.field}>
+      <Text numberOfLines={1} style={{ color: dark ? '#C9D5EA' : C.soft, fontSize: T.small, fontWeight: '600' }}>{label}</Text>
+      <View style={[s.field, dark && { backgroundColor: '#fff' }]}>
         <TextInput accessibilityLabel={label} value={draft ?? shown} keyboardType={decimals ? 'decimal-pad' : 'number-pad'} selectTextOnFocus
           onFocus={() => setDraft(shown)} onBlur={() => setDraft(null)}
           onChangeText={(t) => {
@@ -108,27 +172,26 @@ export function NumberField({ label, value, onChange, suffix, decimals }: { labe
             setDraft(decimals ? t : n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.'));
             if (Number.isFinite(n)) onChange(Math.min(n, decimals ? 100 : 1e9));
           }} style={s.input} />
-        {suffix && <Text style={{ color: C.soft, fontSize: 15, fontWeight: '600' }}>{suffix}</Text>}
+        {suffix && <Text style={{ color: C.soft, fontSize: T.small, fontWeight: '600' }}>{suffix}</Text>}
       </View>
     </View>
   );
 }
+/** Slider colours for the navy panel and for white cards. */
+export const sliderStyle = (dark?: boolean) => ({
+  minimumTrackTintColor: C.gold, maximumTrackTintColor: dark ? 'rgba(255,255,255,0.3)' : C.line, thumbTintColor: dark ? '#fff' : C.navy, step: 1, style: { height: 40 },
+});
 const s = StyleSheet.create({
-  bar: { backgroundColor: C.deep, borderBottomWidth: 2, borderBottomColor: C.gold, paddingHorizontal: 16, paddingBottom: 13, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  barTitle: { color: '#fff', fontSize: 17, fontWeight: '600', flex: 1 },
-  card: { backgroundColor: C.card, borderRadius: R.md, borderWidth: 1, borderColor: C.line, padding: 16, gap: 10 },
-  h: { color: C.ink, fontSize: 15, lineHeight: 20, fontWeight: '600' }, p: { color: C.soft, fontSize: 13, lineHeight: 19 },
-  section: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10 },
-  mark: { width: 3, height: 14, backgroundColor: C.gold },
-  sectionText: { color: C.ink, fontSize: 12, fontWeight: '700', letterSpacing: 0.8, textTransform: 'uppercase', flexShrink: 1 },
-  segment: { flexDirection: 'row', backgroundColor: '#fff', borderBottomWidth: 1, borderColor: C.line },
-  segmentItem: { flex: 1, height: 44, alignItems: 'center', justifyContent: 'center', borderBottomWidth: 3, borderBottomColor: 'transparent' },
-  btn: { backgroundColor: C.blue, borderRadius: R.sm, minHeight: 46, justifyContent: 'center', paddingHorizontal: 18, paddingVertical: 11 },
-  ghost: { backgroundColor: '#fff', borderWidth: 1, borderColor: C.blue },
-  chip: { borderWidth: 1, borderColor: C.line, backgroundColor: '#fff', borderRadius: R.sm, paddingHorizontal: 13, minHeight: 36, justifyContent: 'center' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: C.pale },
-  q: { width: 17, height: 17, borderRadius: 9, borderWidth: 1, borderColor: C.sky, alignItems: 'center', justifyContent: 'center' },
-  badge: { width: 42, height: 42, borderRadius: R.sm, borderWidth: 1, borderColor: C.line, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  field: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', borderWidth: 1, borderColor: C.line, borderRadius: R.sm, paddingHorizontal: 12 },
-  input: { flex: 1, minWidth: 0, fontSize: 16, fontFamily: 'Montserrat-SemiBold', color: C.ink, height: 46 },
+  card: { backgroundColor: C.card, borderRadius: R.md, padding: 20, gap: 12, ...shadow },
+  h: { color: C.ink, fontSize: T.body, lineHeight: 23, fontWeight: '600' }, p: { color: C.soft, fontSize: T.small, lineHeight: 19 },
+  section: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 },
+  mark: { width: 3, height: 14, borderRadius: 2, backgroundColor: C.gold },
+  sectionText: { color: C.navy, fontSize: T.small, fontWeight: '700', letterSpacing: 0.8, textTransform: 'uppercase', flexShrink: 1 },
+  btn: { backgroundColor: C.navy, borderRadius: R.pill, minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, paddingHorizontal: 24, paddingVertical: 12 },
+  chip: { backgroundColor: C.field, borderRadius: R.pill, paddingHorizontal: 14, minHeight: 36, justifyContent: 'center' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: C.pale },
+  q: { width: 18, height: 18, borderRadius: 9, backgroundColor: C.pale, alignItems: 'center', justifyContent: 'center' },
+  badge: { borderRadius: R.sm, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', ...shadow },
+  field: { flexDirection: 'row', alignItems: 'center', backgroundColor: C.field, borderRadius: R.sm, paddingHorizontal: 14 },
+  input: { flex: 1, minWidth: 0, fontSize: T.body, fontFamily: 'Montserrat-SemiBold', color: C.ink, height: 48 },
 });
