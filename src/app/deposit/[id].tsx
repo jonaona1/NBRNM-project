@@ -1,5 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
+import bankUrls from '../../data/bankUrls.json';
 import { Linking } from 'react-native';
 import { Text } from '../../ui/text';
 import { CUR, day, money, pct, shortBank, useData } from '../../lib/data';
@@ -29,8 +30,9 @@ export default function DepositScreen() {
           {x.maxAmount > 0 && <Row label={t('minAmount')} value={money(x.maxAmount, x.currencyDescription)} />}
           <Row label={t('rateType')} value={v(x.interesetRateTypeDescription)} /><Row label={t('updated')} value={day(x.timestamp)} />
         </Card>
-        {!!x.additionalData && <Card><H>{t('conditions')}</H><P>{x.additionalData}</P></Card>}
-        {/^https?:/.test(x.urlDeposit ?? '') && <Button ghost label={t('open')} onPress={() => Linking.openURL(x.urlDeposit)} />}
+        {!!x.additionalData && <Card><H>{t('moreInfo')}</H><P>{x.additionalData}</P></Card>}
+        {/^https?:/.test(x.urlDeposit ?? '') && <Button label={t('visit')} onPress={() => Linking.openURL(x.urlDeposit)} />}
+        {!!(bankUrls as Record<string, string>)[x.bankDescription] && <Button ghost label={t('bankSite')} onPress={() => Linking.openURL((bankUrls as Record<string, string>)[x.bankDescription])} />}
       </Body>
     </Screen>
   );

@@ -1,4 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
+import bankUrls from '../../data/bankUrls.json';
 import { Linking, View } from 'react-native';
 import { Text } from '../../ui/text';
 import { day, money, pct, shortBank, useData } from '../../lib/data';
@@ -47,8 +48,9 @@ export default function LoanScreen() {
           <Row label={t('secured')} value={t(x.isLoanSecured ? 'yes' : 'no')} help={t('hSecured')} /><Row label={t('salary')} value={t(x.incomeTypeDescription === 'Банката' ? 'thisBank' : 'otherBank')} />
           <Row label={t('fx')} value={t(x.foreignExchangeClause ? 'yes' : 'no')} help={t('hFx')} /><Row label={t('updated')} value={day(x.timestamp)} />
         </Card>
-        {!!x.additionalData && <Card><H>{t('conditions')}</H><P>{x.additionalData}</P></Card>}
-        {/^https?:/.test(x.urlLoan ?? '') && <Button ghost label={t('open')} onPress={() => Linking.openURL(x.urlLoan)} />}
+        {!!x.additionalData && <Card><H>{t('moreInfo')}</H><P>{x.additionalData}</P></Card>}
+        {/^https?:/.test(x.urlLoan ?? '') && <Button label={t('visit')} onPress={() => Linking.openURL(x.urlLoan)} />}
+        {!!(bankUrls as Record<string, string>)[x.bankDescription] && <Button ghost label={t('bankSite')} onPress={() => Linking.openURL((bankUrls as Record<string, string>)[x.bankDescription])} />}
       </Body>
     </Screen>
   );

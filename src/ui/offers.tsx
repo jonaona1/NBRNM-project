@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react';
-import { FlatList, Modal, Pressable, ScrollView, View } from 'react-native';
+import { FlatList, Linking, Modal, Pressable, ScrollView, View } from 'react-native';
 import { Text } from './text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CUR, day, Deposit, Loan, money, pct, shortBank, useData } from '../lib/data';
 import { isExpired } from '../lib/match';
 import { loanLevel, typicalSvt } from '../lib/level';
-import { useI18n } from '../lib/i18n';
+import { Key, useI18n } from '../lib/i18n';
 import { byTotalCost, needsDeposit, readTerms } from '../lib/terms';
 import { LevelTag } from './Level';
 import { Badge, Button, C, Card, Chip, H, Icon, P, R } from './kit';
@@ -36,6 +36,33 @@ const Head = ({ bank, sub, rate, rateLabel }: { bank: string; sub: string; rate:
 );
 const cells = { flexDirection: 'row', gap: 10, borderTopWidth: 1, borderTopColor: C.pale, paddingTop: 10 } as const;
 const warn = { color: C.amber, fontSize: 12, fontWeight: '600' } as const;
+const web = (u?: string) => (u && /^https?:/.test(u) ? u : '');
+/** Same as sporedi's last two columns: the bank's short extra info, when it was updated, and a link to the product page. */
+const Foot = ({ info, time, url }: { info: string; time: string; url: string }) => {
+  const { t } = useI18n();
+  return (
+    <>
+      {!!info && <Text style={{ color: C.soft, fontSize: 12, lineHeight: 17 }} numberOfLines={2}>{info}</Text>}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, borderTopWidth: 1, borderTopColor: C.pale, paddingTop: 8 }}>
+        <Text style={{ flex: 1, color: C.soft, fontSize: 11 }}>{t('updated')} {day(time)}</Text>
+        {!!web(url) && <Pressable onPress={() => Linking.openURL(url)} hitSlop={10} accessibilityRole="link" style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+          <Text style={{ color: C.blue, fontSize: 12, fontWeight: '600', textDecorationLine: 'underline' }}>{t('visit')}</Text><Icon name="next" size={14} color={C.gold} />
+        </Pressable>}
+      </View>
+    </>
+  );
+};
+/** The "Важни информации" box from under sporedi's tables, same wording. */
+export const Important = ({ kind }: { kind: 'loan' | 'deposit' }) => {
+  const { t } = useI18n();
+  return (
+    <View style={{ backgroundColor: '#fff', borderWidth: 1, borderColor: C.line, borderRadius: R.md, padding: 16, gap: 8 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Icon name="info" size={18} /><H>{t('important')}</H></View>
+      {(['imp1', 'imp2', 'imp3'] as const).map((k) => <View key={k} style={{ flexDirection: 'row', gap: 8 }}><Text style={{ color: C.gold, fontSize: 13 }}>{'\u2022'}</Text><P style={{ flex: 1, fontSize: 12, lineHeight: 17 }}>{t(k)}</P></View>)}
+      <Text style={{ color: C.amber, backgroundColor: C.amberBg, padding: 8, fontSize: 12, lineHeight: 17 }}>{t(kind === 'loan' ? 'impLoan' : 'impDeposit')}</Text>
+    </View>
+  );
+};
 
 export const LoanCard = ({ loan, onPress }: { loan: Loan; onPress: () => void }) => {
   const { t, v } = useI18n(); const { loans } = useData(); const terms = readTerms(loan); const typical = useMemo(() => typicalSvt(loans, loan), [loans, loan]);
@@ -50,6 +77,7 @@ export const LoanCard = ({ loan, onPress }: { loan: Loan; onPress: () => void })
       {typical && !needsDeposit(loan) ? <LevelTag kind="loan" level={loanLevel(loan.totalCostRate, typical)} /> : null}
       {needsDeposit(loan) && <Text style={warn}>{t('needsDeposit')}</Text>}
       {(terms.fixedMonths && terms.laterRate! > terms.rate) ? <Text style={warn}>{pct(terms.laterRate!)} {t('after')} {terms.fixedMonths / 12} {t('years')}</Text> : null}
+      <Foot info={loan.additionalData} time={loan.timestamp} url={loan.urlLoan} />
     </Card>
   );
 };
@@ -64,6 +92,7 @@ export const DepositCard = ({ d, onPress }: { d: Deposit; onPress: () => void })
         <Cell label={t('rateShort')} value={v(d.interesetRateTypeDescription)} />
       </View>
       {isExpired(d.additionalData) && <Text style={warn}>{t('expired')}</Text>}
+      <Foot info={d.additionalData} time={d.timestamp} url={d.urlDeposit} />
     </Card>
   );
 };
@@ -79,7 +108,7 @@ export function OfferList<T extends Loan | Deposit>({ items, kind, render, id }:
   incomeTypes
 } = useData();
   const [f, setF] = useState<Record<string, string>>({ cur: 'МКД' });
-  const [sort, setSort] = useState('cost'); const [open, setOpen] = useState(false);
+  const [sort, setSort] = useState<{ key: string; dir: 1 | -1 }>(() => (kind === 'loan' ? { key: 'cost', dir: 1 } : { key: 'rate', dir: -1 })); const [open, setOpen] = useState(false);
   const groups = useMemo<Group[]>(() => {
     const opt = (get: (x: any) => string) => uniq(items.map(get)).map((x) => ({ value: x, label: CUR[x] ?? v(shortBank(x)) }));
     const availableMonths = [
@@ -105,15 +134,30 @@ const months = kind === 'loan'
       { key: 'bank', label: t('bank'), options: opt((x) => x.bankDescription), test: (x, y) => x.bankDescription === y },
     ];
   }, [items, kind, t, v, loanDeadlines, depositDeadlines, incomeTypes]);
+  // Sporedi lets you sort by every column. [key, label, compare ascending, first direction]
+  const sorts = useMemo(() => {
+    const str = (g: (x: any) => string) => (a: any, b: any) => g(a).localeCompare(g(b), 'mk');
+    const num = (g: (x: any) => number) => (a: any, b: any) => g(a) - g(b);
+    const list: [string, Key, (a: any, b: any) => number, 1 | -1][] = kind === 'loan' ? [
+      ['cost', 'sortCost', (a, b) => byTotalCost(a, b), 1], ['rate', 'sortRate', num((x) => x.nominalInterestRate), 1],
+      ['amount', 'maxAmount', num((x) => x.maxAmount), -1], ['months', 'maxTerm', num((x) => x.deadlineMonths), -1],
+      ['bank', 'institution', str((x) => x.bankDescription), 1], ['cur', 'currency', str((x) => x.currencyDescription), 1],
+      ['fx', 'fx', num((x) => Number(x.foreignExchangeClause)), 1], ['time', 'sortUpdated', str((x) => x.timestamp), -1],
+    ] : [
+      ['rate', 'sortRate', num((x) => x.nominalInterestRate), -1], ['amount', 'minAmount', num((x) => x.maxAmount), 1],
+      ['months', 'period', num((x) => x.deadlineMonths), 1], ['bank', 'institution', str((x) => x.bankDescription), 1],
+      ['cur', 'currency', str((x) => x.currencyDescription), 1], ['rtype', 'rateType', str((x) => x.interesetRateTypeDescription), 1],
+      ['time', 'sortUpdated', str((x) => x.timestamp), -1],
+    ];
+    return list;
+  }, [kind]);
+  const current = sorts.find((x) => x[0] === sort.key) ?? sorts[0];
   const shown = useMemo(() => {
-    const rate = (x: any) => x.nominalInterestRate;
-    const by: Record<string, (a: any, b: any) => number> = {
-      cost: (a, b) => (kind === 'loan' ? byTotalCost(a, b) : rate(b) - rate(a)), rate: (a, b) => rate(a) - rate(b),
-      months: (a, b) => (kind === 'loan' ? b.deadlineMonths - a.deadlineMonths : a.deadlineMonths - b.deadlineMonths), amount: (a, b) => (kind === 'loan' ? b.maxAmount - a.maxAmount : a.maxAmount - b.maxAmount),
-    };
-    return items.filter((x) => groups.every((g) => !f[g.key] || g.test(x, f[g.key]))).sort(by[sort]);
-  }, [items, groups, f, sort, kind]);
-  const sorts = kind === 'loan' ? ([['cost', 'byCost'], ['rate', 'byRate'], ['months', 'byMonths'], ['amount', 'byAmount']] as const) : ([['cost', 'byRate'], ['months', 'byMonths'], ['amount', 'byAmount']] as const);
+    const cmp = current[2];
+    return items.filter((x) => groups.every((g) => !f[g.key] || g.test(x, f[g.key]))).sort((a, b) => cmp(a, b) * sort.dir);
+  }, [items, groups, f, sort.dir, current]);
+  const pickSort = (k: string, first: 1 | -1) => setSort((o) => (o.key === k ? { key: k, dir: o.dir === 1 ? -1 : 1 } : { key: k, dir: first }));
+  const arrow = sort.dir === 1 ? '\u2191' : '\u2193';
   const active = Object.values(f).filter(Boolean).length;
   const pick = (k: string, val: string) => setF((o) => ({ ...o, [k]: o[k] === val ? '' : val }));
   return (
@@ -127,7 +171,15 @@ const months = kind === 'loan'
         </ScrollView>
       </View>
       <FlatList data={shown} keyExtractor={(x) => String(id(x))} renderItem={({ item }) => render(item)} contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 32 }}
-        ListHeaderComponent={<View style={{ gap: 4 }}><P style={{ fontWeight: '600', color: C.ink }}>{shown.length} {t('offers')}</P><DataBar /></View>}
+        ListHeaderComponent={<View style={{ gap: 4 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <P style={{ flex: 1, fontWeight: '600', color: C.ink }}>{shown.length} {t('offers')}</P>
+            <Pressable onPress={() => setOpen(true)} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('sort')} style={{ flexShrink: 1 }}>
+              <Text style={{ color: C.blue, fontSize: 12, fontWeight: '600' }} numberOfLines={1}>{t('sort')}: {t(current[1])} {arrow}</Text>
+            </Pressable>
+          </View>
+          <DataBar /></View>}
+        ListFooterComponent={<Important kind={kind} />}
         ListEmptyComponent={<Card><P>{t('none')}</P><Button ghost label={t('clear')} onPress={() => setF({})} /></Card>} />
       <Modal visible={open} animationType="slide" onRequestClose={() => setOpen(false)}>
         <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: inset.top, paddingBottom: inset.bottom }}>
@@ -136,7 +188,7 @@ const months = kind === 'loan'
             <Pressable onPress={() => setOpen(false)} hitSlop={12} accessibilityRole="button" accessibilityLabel="Close"><Icon name="close" color={C.ink} /></Pressable>
           </View>
           <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 0, gap: 20 }}>
-            <View style={{ gap: 8 }}><H>{t('sort')}</H><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{sorts.map(([k, l]) => <Chip key={k} label={t(l)} on={sort === k} onPress={() => setSort(k)} />)}</View></View>
+            <View style={{ gap: 8 }}><H>{t('sort')}</H><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{sorts.map(([k, l, , first]) => <Chip key={k} label={sort.key === k ? `${t(l)} ${arrow}` : t(l)} on={sort.key === k} onPress={() => pickSort(k, first)} />)}</View></View>
             {groups.map((g) => <View key={g.key} style={{ gap: 8 }}><H>{g.label}</H><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{g.options.map((o) => <Chip key={o.value} label={o.label} on={f[g.key] === o.value} onPress={() => pick(g.key, o.value)} />)}</View></View>)}
           </ScrollView>
           <View style={{ flexDirection: 'row', gap: 10, padding: 16 }}><View style={{ flex: 1 }}><Button ghost label={t('clear')} onPress={() => setF({})} /></View><View style={{ flex: 2 }}><Button label={`${t('show')} ${shown.length}`} onPress={() => setOpen(false)} /></View></View>
