@@ -1,19 +1,20 @@
 ﻿
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { FlatList, Modal, Pressable, Text, View } from 'react-native';
+import { FlatList, Modal, Pressable, View } from 'react-native';
+import { Text } from '../ui/text';
 import Slider from '@react-native-community/slider';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CUR, Loan, money, pct, shortBank, useData } from '../lib/data';
-import { crossover, lead } from '../lib/finance';
+import { crossover, feeFromSvt, lead } from '../lib/finance';
 import { compareFinancial } from '../lib/comparison';
 import { useI18n } from '../lib/i18n';
 import { byTotalCost, isBullet, readTerms } from '../lib/terms';
 import { Chart } from '../ui/Chart';
 import {
   Badge, Body, C, Card, H, Icon,
-  Note, NumberField, P, Screen
+  Button, Note, NumberField, P, R, Screen
 } from '../ui/kit';
 import { LoanCard } from '../ui/offers';
 import { compareOverTime } from '../lib/timeComparison';
@@ -24,7 +25,7 @@ const defaultAmount = (a: Loan, b: Loan) =>
   Math.min(
     a.maxAmount,
     b.maxAmount,
-    a.currencyDescription === 'ÐœÐšÐ”' ? 600000 : 50000
+    a.currencyDescription === 'МКД' ? 600000 : 50000
   );
 
 const similar = (a: Loan, b: Loan) =>
@@ -39,7 +40,7 @@ const example = (all: Loan[]): [Loan, Loan] | null => {
   for (const a of all) {
     if (
       !readTerms(a).fixedMonths ||
-      a.currencyDescription !== 'ÐœÐšÐ”' ||
+      a.currencyDescription !== 'МКД' ||
       a.isLoanSecured
     ) continue;
 
@@ -47,7 +48,7 @@ const example = (all: Loan[]): [Loan, Loan] | null => {
       similar(a, x) &&
       !x.isLoanSecured &&
       x.deadlineMonths === a.deadlineMonths &&
-      x.interesetRateTypeDescription === 'Ð¤Ð¸ÐºÑÐ½Ð°' &&
+      x.interesetRateTypeDescription === 'Фиксна' &&
       x.nominalInterestRate > a.nominalInterestRate &&
       x.nominalInterestRate < a.nominalInterestRate + 0.6 &&
       x.totalCostRate < a.totalCostRate &&
@@ -97,7 +98,9 @@ export default function Compare() {
   const [slot, setSlot] = useState<0 | 1 | null>(null);
   const [amount, setAmount] = useState(600000);
   const [selectedMonths, setSelectedMonths] = useState(60);
-  const [fees, setFees] = useState<[number, number]>([0, 0]);
+  // null = use the cost estimated from SVT; a number = the user typed it
+  const [manual, setManual] = useState<[number | null, number | null]>([null, null]);
+  const [open, setOpen] = useState(false);
 
   const availableCurrencies = useMemo(() =>
   [...new Set(loans.map(l => l.currencyDescription))]
@@ -141,7 +144,7 @@ export default function Compare() {
       const requestedMonths = Number(askMonths);
 
       setIds([pair[0].loanId, pair[1].loanId]);
-      setFees([0, 0]);
+      setManual([null, null]);
 
       setSelectedMonths(
         Number.isFinite(requestedMonths) && requestedMonths > 0
@@ -155,7 +158,7 @@ export default function Compare() {
           : Math.min(
               pair[0].maxAmount,
               pair[1].maxAmount,
-              pair[0].currencyDescription === 'ÐœÐšÐ”'
+              pair[0].currencyDescription === 'МКД'
                 ? 600000
                 : 50000
             )
@@ -168,7 +171,7 @@ export default function Compare() {
 
   if (!a || !b) {
     return (
-      <Screen title={t('compare')}>
+      <Screen title={t('compare')} onBack={() => router.back()}>
         <Body>
           <P>{all.length ? t('noMatch') : t('loading')}</P>
         </Body>
@@ -239,12 +242,19 @@ export default function Compare() {
     )
   );
 
-  setFees([0, 0]);
+  setManual([null, null]);
   setSlot(null);
 };
 
   const termsA = readTerms(a);
   const termsB = readTerms(b);
+
+  // Extra costs estimated from the published SVT, over the longest common term.
+  // Not for a bank whose later rate is unknown: there the SVT gap is mostly that unknown rate.
+  const estimate = (l: Loan, terms: ReturnType<typeof readTerms>) =>
+    terms.incomplete || !(amount > 0) ? 0 : Math.round(feeFromSvt(amount, maxMonths, terms, l.totalCostRate));
+  const estimated: [number, number] = [estimate(a, termsA), estimate(b, termsB)];
+  const fees: [number, number] = [manual[0] ?? estimated[0], manual[1] ?? estimated[1]];
 
   const validAmount =
     Number.isFinite(amount) &&
@@ -258,8 +268,8 @@ export default function Compare() {
   const uncertain =
     termsA.incomplete ||
     termsB.incomplete ||
-    a.interesetRateTypeDescription === 'Ð’Ð°Ñ€Ð¸Ñ˜Ð°Ð±Ð¸Ð»Ð½Ð°' ||
-    b.interesetRateTypeDescription === 'Ð’Ð°Ñ€Ð¸Ñ˜Ð°Ð±Ð¸Ð»Ð½Ð°' ||
+    a.interesetRateTypeDescription === 'Варијабилна' ||
+    b.interesetRateTypeDescription === 'Варијабилна' ||
     (termsA.fixedMonths != null && months > termsA.fixedMonths) ||
     (termsB.fixedMonths != null && months > termsB.fixedMonths);
 
@@ -322,6 +332,34 @@ const riskComparison = (() => {
   }
 })();
 
+  // A switching point is only shown when both banks publish every rate they will charge.
+  const unknownBank = termsA.incomplete ? a : termsB.incomplete ? b : null;
+  const rows = timeComparison?.results ?? [];
+  const lastSwitch = !unknownBank && timeComparison?.switches.length ? timeComparison.switches[timeComparison.switches.length - 1] : null;
+  const end = rows[rows.length - 1];
+  const bankOf = (w: 'A' | 'B') => shortBank((w === 'A' ? a : b).bankDescription);
+  const sentence = !end ? '' : unknownBank
+    ? `${shortBank(unknownBank.bankDescription)} ${t('laterUnknown')}`
+    : lastSwitch
+      ? `${bankOf(lastSwitch.from)} ${t('cheaperUpTo')} ${formatDuration(lastSwitch.month - 1)}. ${t('fromLen')} ${formatDuration(lastSwitch.month)}, ${bankOf(lastSwitch.to)} ${t('isCheaper')}.`
+      : end.winner === 'equal'
+        ? t('same')
+        : `${bankOf(end.winner)} ${t('alwaysCheaper')} ${t('overLen')} ${formatDuration(end.months)}: ${money(Math.abs(end.totalA - end.totalB), cur)} ${t('lessWord')}.`;
+  const lineA = rows.length ? [amount + fees[0], ...rows.map(r => r.totalA)] : [];
+  const lineB = rows.length ? [amount + fees[1], ...rows.map(r => r.totalB)] : [];
+  const COLORS = [C.blue, C.gold];
+  const pick = (l: Loan, i: 0 | 1) => (
+    <Pressable key={l.loanId} onPress={() => setSlot(i)} accessibilityRole="button" accessibilityLabel={`${t('change')} ${shortBank(l.bankDescription)}`}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#fff', borderWidth: 1, borderColor: C.line, borderLeftWidth: 4, borderLeftColor: COLORS[i], borderRadius: R.sm, padding: 10 }}>
+      <Badge bank={l.bankDescription} />
+      <View style={{ flex: 1 }}>
+        <Text style={{ color: C.ink, fontSize: 14, fontWeight: '600' }} numberOfLines={1}>{shortBank(l.bankDescription)}</Text>
+        <Text style={{ color: C.soft, fontSize: 12 }} numberOfLines={1}>{pct(l.nominalInterestRate)} · {t('svtShort')} {pct(l.totalCostRate)}</Text>
+      </View>
+      <Text style={{ color: C.blue, fontSize: 13, fontWeight: '600' }}>{t('change')}</Text>
+    </Pressable>
+  );
+
   const pickList = loans.filter(l =>
     slot === 1
       ? similar(a, l)
@@ -354,12 +392,12 @@ const riskComparison = (() => {
         ? Math.min(
             first.maxAmount,
             second.maxAmount,
-            first.currencyDescription === 'ÐœÐšÐ”' ? 600000 : 50000
+            first.currencyDescription === 'МКД' ? 600000 : 50000
           )
         : Math.min(previous, first.maxAmount, second.maxAmount)
     );
 
-    setFees([0, 0]);
+    setManual([null, null]);
     setSlot(null);
   };
 
@@ -377,7 +415,7 @@ const riskComparison = (() => {
         backgroundColor: best ? C.greenBg : '#fff',
         borderWidth: best ? 2 : 1,
         borderColor: best ? C.green : C.line,
-        borderRadius: 18,
+        borderRadius: R.sm,
         padding: 12,
         gap: 8
       }}>
@@ -414,7 +452,7 @@ const riskComparison = (() => {
         <Text style={{
           color: C.deep,
           fontSize: 25,
-          fontWeight: '800'
+          fontWeight: '700'
         }}>
           {pct(l.nominalInterestRate)}
         </Text>
@@ -437,7 +475,7 @@ const riskComparison = (() => {
           fontSize: 16,
           fontWeight: '700'
         }}>
-          {r ? money(r.monthly, cur) : 'â€”'}
+          {r ? money(r.monthly, cur) : '-'}
         </Text>
 
         <P style={{ fontSize: 12 }}>
@@ -451,19 +489,19 @@ const riskComparison = (() => {
         }}>
           {r?.laterMonthly != null
             ? money(r.laterMonthly, cur)
-            : 'â€”'}
+            : '-'}
         </Text>
 
         <P style={{ fontSize: 12 }}>{t('interest')}</P>
 
         <Text style={{ color: C.ink, fontWeight: '700' }}>
-          {r ? money(r.interest, cur) : 'â€”'}
+          {r ? money(r.interest, cur) : '-'}
         </Text>
 
         <P style={{ fontSize: 12 }}>{t('fee')}</P>
 
         <Text style={{ color: C.ink, fontWeight: '700' }}>
-          {r ? money(r.fee, cur) : 'â€”'}
+          {r ? money(r.fee, cur) : '-'}
         </Text>
 
         <P style={{ fontSize: 12 }}>{t('total')}</P>
@@ -471,13 +509,13 @@ const riskComparison = (() => {
         <Text style={{
           color: C.deep,
           fontSize: 18,
-          fontWeight: '800'
+          fontWeight: '700'
         }}>
-          {r ? money(r.total, cur) : 'â€”'}
+          {r ? money(r.total, cur) : '-'}
         </Text>
 
         <P style={{ fontSize: 12 }}>
-          Ð¡Ð’Ð¢ {pct(l.totalCostRate)}
+          {t('svtShort')} {pct(l.totalCostRate)}
         </P>
 
         <P style={{ fontSize: 12 }}>
@@ -498,8 +536,25 @@ const riskComparison = (() => {
   };
 
   return (
-    <Screen title={t('compare')}>
+    <Screen title={t('compare')} onBack={() => router.back()}>
       <Body>
+        {pick(a, 0)}
+        {pick(b, 1)}
+        <Card>
+          <NumberField label={t('amount')} value={amount} onChange={setAmount} suffix={CUR[cur] ?? cur} />
+          {amount > maxAmount && <Note warn>{t('tooBig')}</Note>}
+        </Card>
+        {rows.length > 0 && (
+          <Card>
+            <Text style={{ color: C.ink, fontSize: 16, lineHeight: 23, fontWeight: '600' }}>{sentence}</Text>
+            <P style={{ fontSize: 12 }}>{t('totalByLength')}</P>
+            <Chart fit yearWord={t('years')} marker={lastSwitch ? lastSwitch.month : null} label={sentence}
+              series={[{ values: lineA, color: COLORS[0], dashed: termsA.incomplete }, { values: lineB, color: COLORS[1], dashed: termsB.incomplete }]} />
+            <P style={{ fontSize: 12 }}>{t('inclCosts')}: {shortBank(a.bankDescription)} {money(fees[0], cur)}, {shortBank(b.bankDescription)} {money(fees[1], cur)}. {t('estimate')}</P>
+          </Card>
+        )}
+        <Button ghost label={open ? t('hideDetails') : t('details')} onPress={() => setOpen(!open)} />
+        {open && <>
 
         <Card>
           <H>{t('financialComparison')}</H>
@@ -526,7 +581,7 @@ const riskComparison = (() => {
           minWidth: 70,
           paddingVertical: 12,
           paddingHorizontal: 16,
-          borderRadius: 12,
+          borderRadius: R.sm,
           borderWidth: 1,
           borderColor: active ? C.blue : C.line,
           backgroundColor: active ? C.blue : '#fff',
@@ -565,7 +620,7 @@ const riskComparison = (() => {
           <Text style={{
             color: C.deep,
             fontSize: 24,
-            fontWeight: '800'
+            fontWeight: '700'
           }}>
            {formatDuration(months)}
           </Text>
@@ -610,15 +665,15 @@ const riskComparison = (() => {
                 <Text style={{
                   color: C.ink,
                   fontSize: 20,
-                  fontWeight: '800'
+                  fontWeight: '700'
                 }}>
                   {shortBank(winner.bankDescription)}
                 </Text>
 
                 <Text style={{
                   color: uncertain ? C.ink : C.green,
-                  fontSize: 30,
-                  fontWeight: '800'
+                  fontSize: 26,
+                  fontWeight: '700'
                 }}>
                   {money(result.difference, cur)}
                 </Text>
@@ -649,7 +704,7 @@ const riskComparison = (() => {
 
     <View style={{
       backgroundColor: C.bg,
-      borderRadius: 12,
+      borderRadius: R.sm,
       padding: 10,
       gap: 12
     }}>
@@ -675,7 +730,7 @@ const riskComparison = (() => {
             <Text style={{
               color: C.deep,
               fontSize: 16,
-              fontWeight: '800'
+              fontWeight: '700'
             }}>
               {formatDuration(row.months)}
             </Text>
@@ -710,7 +765,7 @@ const riskComparison = (() => {
 
             <View style={{
               backgroundColor: '#fff',
-              borderRadius: 8,
+              borderRadius: R.sm,
               padding: 8
             }}>
               <Text style={{
@@ -736,7 +791,7 @@ const riskComparison = (() => {
       })}
     </View>
 
-    {timeComparison.switches.map(point => {
+    {!unknownBank && timeComparison.switches.map(point => {
       const fromBank = point.from === 'A' ? a : b;
       const toBank = point.to === 'A' ? a : b;
 
@@ -747,7 +802,7 @@ const riskComparison = (() => {
             backgroundColor: C.bg,
             borderColor: C.line,
             borderWidth: 1,
-            borderRadius: 12,
+            borderRadius: R.sm,
             padding: 12,
             gap: 6
           }}
@@ -762,11 +817,11 @@ const riskComparison = (() => {
 
           <Text style={{
             color: C.deep,
-            fontWeight: '800',
+            fontWeight: '700',
             fontSize: 16
           }}>
             {shortBank(fromBank.bankDescription)}
-            {' â†’ '}
+            {' \u2192 '}
             {shortBank(toBank.bankDescription)}
           </Text>
         </View>
@@ -804,7 +859,7 @@ const riskComparison = (() => {
         key={bank.loanId}
         style={{
           backgroundColor: C.bg,
-          borderRadius: 12,
+          borderRadius: R.sm,
           padding: 14,
           gap: 8
         }}
@@ -812,7 +867,7 @@ const riskComparison = (() => {
         <Text style={{
           color: C.deep,
           fontSize: 18,
-          fontWeight: '800'
+          fontWeight: '700'
         }}>
           {shortBank(bank.bank)}
         </Text>
@@ -822,7 +877,7 @@ const riskComparison = (() => {
         <Text style={{
           color: C.deep,
           fontSize: 24,
-          fontWeight: '800'
+          fontWeight: '700'
         }}>
           {bank.protectedMonths === null
             ? t('notSpecified')
@@ -834,7 +889,7 @@ const riskComparison = (() => {
         {bank.protectionPercent !== null && (
           <View style={{
             height: 14,
-            borderRadius: 7,
+            borderRadius: R.sm,
             backgroundColor: '#D6A052',
             overflow: 'hidden'
           }}>
@@ -963,7 +1018,7 @@ const riskComparison = (() => {
           <View style={{
             backgroundColor: '#FFFFFF',
             padding: 12,
-            borderRadius: 10,
+            borderRadius: R.sm,
             gap: 4
           }}>
             <P>{t('paymentIncrease')}</P>
@@ -971,10 +1026,10 @@ const riskComparison = (() => {
             <Text style={{
               color: C.deep,
               fontSize: 20,
-              fontWeight: '800'
+              fontWeight: '700'
             }}>
               {money(bank.initialMonthly!, cur)}
-              {' â†’ '}
+              {' \u2192 '}
               {money(bank.futureMonthly!, cur)}
             </Text>
 
@@ -996,7 +1051,7 @@ const riskComparison = (() => {
     <View style={{
       backgroundColor: C.bg,
       padding: 14,
-      borderRadius: 12,
+      borderRadius: R.sm,
       gap: 6
     }}>
       <H>{t('moreStable')}</H>
@@ -1010,7 +1065,7 @@ const riskComparison = (() => {
           <Text style={{
             color: C.deep,
             fontSize: 18,
-            fontWeight: '800'
+            fontWeight: '700'
           }}>
             {shortBank(
               riskComparison.moreStable === 'A'
@@ -1074,7 +1129,8 @@ const riskComparison = (() => {
         )}
 
         <Card>
-          <H>{t('fee')}</H>
+          <H>{t('feeEst')}</H>
+          <P style={{ fontSize: 12 }}>{t('feeEstNote')}</P>
 
           {[a, b].map((l, i) => (
             <NumberField
@@ -1082,9 +1138,9 @@ const riskComparison = (() => {
               label={shortBank(l.bankDescription)}
               value={fees[i]}
               onChange={n =>
-                setFees(i === 0
-                  ? [n, fees[1]]
-                  : [fees[0], n])
+                setManual(i === 0
+                  ? [n, manual[1]]
+                  : [manual[0], n])
               }
               suffix={CUR[cur]}
             />
@@ -1092,7 +1148,7 @@ const riskComparison = (() => {
 
           <P>{t('feeNotice')}</P>
         </Card>
-
+        </>}
       </Body>
 
       <Modal

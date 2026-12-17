@@ -1,4 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
+import bankUrls from '../../data/bankUrls.json';
 import { Linking, View } from 'react-native';
 import { Text } from '../../ui/text';
 import { day, money, pct, shortBank, useData } from '../../lib/data';
@@ -20,14 +21,14 @@ export default function LoanScreen() {
     <Screen title={shortBank(x.bankDescription)} onBack={() => router.back()}>
       <Body>
         <Card>
-          <P>{t('svt')}</P><Text style={{ fontSize: 44, fontWeight: '800', color: C.deep }}>{pct(x.totalCostRate)}</Text>
+          <P>{t('svt')}</P><Text style={{ fontSize: 34, fontWeight: '700', color: C.deep }}>{pct(x.totalCostRate)}</Text>
           <Row label={t('rate')} value={pct(x.nominalInterestRate)} help={t('hRate')} />
           {terms.fixedMonths ? <Row label={`${t('after')} ${terms.fixedMonths / 12} ${t('years')}`} value={pct(terms.laterRate!)} /> : null}
           <Note>{t('svtHelp')}</Note>
         </Card>
         {typical && level && <Card>
           <P>{t('extra')} ({money(amount, x.currencyDescription)}, {months} {t('months')})</P>
-          <Text style={{ fontSize: 30, fontWeight: '800', color: C.ink }}>{money(cost, x.currencyDescription)}</Text>
+          <Text style={{ fontSize: 30, fontWeight: '700', color: C.ink }}>{money(cost, x.currencyDescription)}</Text>
           <LevelTag kind="loan" level={level} />
           <Text style={{ color: LEVEL[level].ink, fontSize: 15, fontWeight: '600' }}>{money(Math.abs(diff), x.currencyDescription)} {t(diff <= 0 ? 'lessThan' : 'moreThan')}</Text>
           <Scale ratio={x.totalCostRate / typical} />
@@ -47,8 +48,9 @@ export default function LoanScreen() {
           <Row label={t('secured')} value={t(x.isLoanSecured ? 'yes' : 'no')} help={t('hSecured')} /><Row label={t('salary')} value={t(x.incomeTypeDescription === 'Банката' ? 'thisBank' : 'otherBank')} />
           <Row label={t('fx')} value={t(x.foreignExchangeClause ? 'yes' : 'no')} help={t('hFx')} /><Row label={t('updated')} value={day(x.timestamp)} />
         </Card>
-        {!!x.additionalData && <Card><H>{t('conditions')}</H><P>{x.additionalData}</P></Card>}
-        {/^https?:/.test(x.urlLoan ?? '') && <Button ghost label={t('open')} onPress={() => Linking.openURL(x.urlLoan)} />}
+        {!!x.additionalData && <Card><H>{t('moreInfo')}</H><P>{x.additionalData}</P></Card>}
+        {/^https?:/.test(x.urlLoan ?? '') && <Button label={t('visit')} onPress={() => Linking.openURL(x.urlLoan)} />}
+        {!!(bankUrls as Record<string, string>)[x.bankDescription] && <Button ghost label={t('bankSite')} onPress={() => Linking.openURL((bankUrls as Record<string, string>)[x.bankDescription])} />}
       </Body>
     </Screen>
   );

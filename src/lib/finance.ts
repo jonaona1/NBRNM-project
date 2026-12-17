@@ -54,3 +54,39 @@ export const crossover = (line: number[]): number | null => {
 
 /** Simple interest, before tax. */
 export const depositInterest = (amount: number, rate: number, months: number) => (amount * rate * months) / 1200;
+
+export type EarlyFee = { kind: 'pct' | 'fixed'; value: number };
+/**
+ * Pay the same loan normally until `atMonth`, then pay off what is left in one go.
+ * The fee is a % of the remaining debt or a fixed amount. Results are estimates.
+ */
+export const payoff = (amount: number, months: number, t: Terms, atMonth: number, fee: EarlyFee = { kind: 'pct', value: 0 }) => {
+  const full = summary(amount, months, t);
+  const at = Math.max(0, Math.min(months, Math.round(atMonth)));
+  const paidSoFar = full.plan[at].paid;
+  const left = at === months ? 0 : full.plan[at].balance;
+  const feeAmount = left <= 0 ? 0 : fee.kind === 'pct' ? (left * Math.max(0, fee.value)) / 100 : Math.max(0, fee.value);
+  const total = paidSoFar + left + feeAmount;
+  const interestSaved = full.total - (paidSoFar + left);
+  return {
+    full, at, paidSoFar, left, feeAmount, total, interestSaved,
+    net: full.total - total,
+    /** Debt left each month: same as the plan until payoff, then zero. */
+    balances: full.plan.map((p) => (p.month < at ? p.balance : 0)),
+  };
+};
+
+/**
+ * Estimated extra costs hidden in the published total cost rate (SVT), as one upfront amount.
+ * SVT is an effective yearly rate: with no costs at all, 6% nominal already gives 6.17%.
+ * We find the upfront cost that, with the planned payments, gives exactly the published SVT.
+ * It can include insurance and recurring charges, so it is an estimate, not the bank's fee.
+ */
+export const feeFromSvt = (amount: number, months: number, t: Terms, svt: number) => {
+  if (!(amount > 0) || !(months > 0) || !Number.isFinite(svt) || svt <= 0) return 0;
+  const plan = schedule(amount, months, { ...t, fee: 0 });
+  const j = Math.pow(1 + svt / 100, 1 / 12) - 1;
+  let pv = 0;
+  for (let i = 1; i <= months; i++) pv += (plan[i].paid - plan[i - 1].paid) / Math.pow(1 + j, i);
+  return Math.max(0, amount - pv);
+};

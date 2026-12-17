@@ -429,3 +429,44 @@ console.log('ALL TIME COMPARISON TESTS PASSED');
 
 
 console.log('ALL SMART COMPARISON TESTS PASSED');
+// Early payoff: 10,000 at 6% over 10 years, paid off after 5 years
+{
+  const { payoff } = require('./finance') as typeof import('./finance');
+  const r = payoff(10000, 120, { rate: 6 }, 60);
+  near(r.full.monthly, 111.02, 0.01);
+  near(r.paidSoFar, 6661.23, 0.5);
+  near(r.left, 5742.60, 0.01);
+  near(r.total, 12403.83, 0.01);
+  near(r.full.total, 13322.46, 0.5);
+  near(r.interestSaved, 918.63, 0.01);
+  near(r.net, r.interestSaved);
+  // A 1% fee on the remaining debt is 57.43, so the net saving drops by that much
+  const f = payoff(10000, 120, { rate: 6 }, 60, { kind: 'pct', value: 1 });
+  near(f.feeAmount, 57.43, 0.01); near(f.net, r.interestSaved - f.feeAmount, 0.001);
+  const fx = payoff(10000, 120, { rate: 6 }, 60, { kind: 'fixed', value: 100 });
+  near(fx.net, r.interestSaved - 100, 0.01);
+  // Paying off at the very end saves nothing and charges no fee
+  const end = payoff(10000, 120, { rate: 6 }, 120, { kind: 'pct', value: 1 });
+  near(end.net, 0, 0.01); near(end.feeAmount, 0, 0.001);
+  // A large fee can wipe out the saving
+  assert(payoff(10000, 120, { rate: 6 }, 108, { kind: 'fixed', value: 500 }).net < 0);
+  // The chart line drops to zero at the payoff month
+  assert.equal(r.balances[60], 0); assert(r.balances[59] > 5700);
+  console.log('Early payoff checks passed');
+}
+
+// Estimated costs from SVT
+{
+  const { feeFromSvt, schedule: plan } = require('./finance') as typeof import('./finance');
+  // No costs: SVT is just 6% compounded monthly, so the estimate is zero
+  near(feeFromSvt(600000, 120, { rate: 6 }, (Math.pow(1.005, 12) - 1) * 100), 0, 0.01);
+  // Round trip: a 2% upfront fee gives some SVT; reading it back gives the same fee
+  const s = plan(600000, 120, { rate: 6 }); let lo = 0, hi = 20;
+  for (let k = 0; k < 80; k++) { const mid = (lo + hi) / 2; const j = Math.pow(1 + mid / 100, 1 / 12) - 1; let pv = 0; for (let i = 1; i <= 120; i++) pv += (s[i].paid - s[i - 1].paid) / Math.pow(1 + j, i); pv > 588000 ? (lo = mid) : (hi = mid); }
+  near(feeFromSvt(600000, 120, { rate: 6 }, lo), 12000, 1);
+  // A published SVT lower than the rate itself never gives a negative cost
+  assert.equal(feeFromSvt(600000, 120, { rate: 6 }, 5), 0);
+  // Real offer: TTK housing 3.3% with SVT 3.35% has almost no extra costs
+  near(feeFromSvt(50000, 360, { rate: 3.3 }, 3.35), 0, 50);
+  console.log('SVT cost estimate checks passed');
+}

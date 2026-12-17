@@ -1,5 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
+import bankUrls from '../../data/bankUrls.json';
 import { Linking } from 'react-native';
 import { Text } from '../../ui/text';
 import { CUR, day, money, pct, shortBank, useData } from '../../lib/data';
@@ -19,7 +20,7 @@ export default function DepositScreen() {
         <Card>
           <NumberField label={t('amount')} value={amount} onChange={setAmount} suffix={CUR[x.currencyDescription]} />
           {!x.isSightDeposit && <><P>{t('earn')} ({t('beforeTax')})</P>
-            <Text style={{ fontSize: 36, fontWeight: '800', color: C.green }}>{money(depositInterest(amount, x.nominalInterestRate, x.deadlineMonths), x.currencyDescription)}</Text></>}
+            <Text style={{ fontSize: 30, fontWeight: '700', color: C.green }}>{money(depositInterest(amount, x.nominalInterestRate, x.deadlineMonths), x.currencyDescription)}</Text></>}
           {amount < x.maxAmount && <Note warn>{t('tooBig')}</Note>}
           <P style={{ fontSize: 13 }}>{t('estimate')}</P>
         </Card>
@@ -29,8 +30,9 @@ export default function DepositScreen() {
           {x.maxAmount > 0 && <Row label={t('minAmount')} value={money(x.maxAmount, x.currencyDescription)} />}
           <Row label={t('rateType')} value={v(x.interesetRateTypeDescription)} /><Row label={t('updated')} value={day(x.timestamp)} />
         </Card>
-        {!!x.additionalData && <Card><H>{t('conditions')}</H><P>{x.additionalData}</P></Card>}
-        {/^https?:/.test(x.urlDeposit ?? '') && <Button ghost label={t('open')} onPress={() => Linking.openURL(x.urlDeposit)} />}
+        {!!x.additionalData && <Card><H>{t('moreInfo')}</H><P>{x.additionalData}</P></Card>}
+        {/^https?:/.test(x.urlDeposit ?? '') && <Button label={t('visit')} onPress={() => Linking.openURL(x.urlDeposit)} />}
+        {!!(bankUrls as Record<string, string>)[x.bankDescription] && <Button ghost label={t('bankSite')} onPress={() => Linking.openURL((bankUrls as Record<string, string>)[x.bankDescription])} />}
       </Body>
     </Screen>
   );
