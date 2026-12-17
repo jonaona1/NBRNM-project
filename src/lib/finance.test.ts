@@ -6,6 +6,8 @@ import { crossover, lead, payment, schedule, summary } from './finance';
 import { isExpired, matchDeposits, matchLoans } from './match';
 import { readTerms } from './terms';
 import { compareOverTime } from './timeComparison';
+import { readBankConditions } from './bankConditions';
+import { analyzeRisk, compareRisk } from './riskComparison';
 
 const near = (a: number, b: number, tol = 1) => assert(Math.abs(a - b) <= tol, `${a} is not ${b}`);
 near(payment(600000, 6, 120), 6661.23);
@@ -285,6 +287,139 @@ assert.throws(() =>
 assert.throws(() =>
   compareOverTime(600000, 0, { rate: 4 }, { rate: 5 })
 );
+
+
+// ==========================================
+// REAL BANK RISK COMPARISON TESTS
+// ==========================================
+
+const halkLoan = all.find(
+  x => x.loanId === 62184
+);
+
+const ttkLoan = all.find(
+  x => x.loanId === 62053
+);
+
+assert(halkLoan);
+assert(ttkLoan);
+
+
+// Test 16: Halkbank published conditions
+
+const halkConditions = readBankConditions(halkLoan);
+
+assert.equal(halkConditions.fixedMonths, 60);
+near(halkConditions.laterRate!, 5.019, 0.000001);
+near(halkConditions.minimumRate!, 4.5);
+near(halkConditions.bankMargin!, 2.5);
+
+assert.equal(halkConditions.referenceRate, 'EURIBOR');
+assert.equal(halkConditions.referenceMonths, 6);
+assert.equal(halkConditions.incomeLimit, 45);
+
+console.log('PASS: Real Halkbank conditions');
+
+
+// Test 17: TTK published conditions
+
+const ttkConditions = readBankConditions(ttkLoan);
+
+assert.equal(ttkConditions.fixedMonths, 120);
+near(ttkConditions.laterRate!, 5.096, 0.000001);
+near(ttkConditions.minimumRate!, 4.7);
+near(ttkConditions.bankMargin!, 2.5);
+
+assert.equal(ttkConditions.referenceRate, 'EURIBOR');
+assert.equal(ttkConditions.referenceMonths, 6);
+assert.equal(ttkConditions.secured, true);
+assert.equal(ttkConditions.foreignExchangeClause, true);
+assert.equal(ttkConditions.lifeInsurance, 'with');
+
+console.log('PASS: Real TTK conditions');
+
+
+// Test 18: Fixed interest protection
+
+const realRisk = compareRisk(
+  halkLoan,
+  ttkLoan,
+  50000,
+  240
+);
+
+assert.equal(realRisk.A.protectedMonths, 60);
+assert.equal(realRisk.B.protectedMonths, 120);
+
+assert.equal(realRisk.A.exposedMonths, 180);
+assert.equal(realRisk.B.exposedMonths, 120);
+
+assert.equal(realRisk.moreStable, 'B');
+assert.equal(realRisk.protectionDifference, 60);
+
+console.log('PASS: Real interest protection comparison');
+
+
+// Test 19: Actual published rate changes
+
+near(realRisk.A.rateChange!, 2.019, 0.000001);
+near(realRisk.B.rateChange!, 1.796, 0.000001);
+
+near(realRisk.A.initialMonthly!, 277);
+near(realRisk.A.futureMonthly!, 318);
+
+near(realRisk.B.initialMonthly!, 285);
+near(realRisk.B.futureMonthly!, 310);
+
+console.log('PASS: Published rate payment changes');
+
+
+// Test 20: Short-term protection
+
+const shortRisk = compareRisk(
+  halkLoan,
+  ttkLoan,
+  50000,
+  24
+);
+
+assert.equal(shortRisk.A.exposedMonths, 0);
+assert.equal(shortRisk.B.exposedMonths, 0);
+assert.equal(shortRisk.moreStable, 'equal');
+
+console.log('PASS: Short-term interest protection');
+
+
+// Test 21: Missing information
+
+const missingConditions = readBankConditions({
+  ...halkLoan,
+  additionalData: ''
+});
+
+assert.equal(missingConditions.minimumRate, null);
+assert.equal(missingConditions.bankMargin, null);
+assert.equal(missingConditions.incomeLimit, null);
+assert.equal(missingConditions.referenceRate, null);
+assert.equal(missingConditions.lifeInsurance, 'unknown');
+
+console.log('PASS: Missing conditions handling');
+
+
+// Test 22: Invalid input
+
+assert.throws(() =>
+  analyzeRisk(halkLoan, 0, 240)
+);
+
+assert.throws(() =>
+  analyzeRisk(halkLoan, 50000, 0)
+);
+
+console.log('PASS: Real risk input validation');
+
+console.log('ALL REAL RISK COMPARISON TESTS PASSED');
+
 
 console.log('PASS: Time comparison input validation');
 console.log('ALL TIME COMPARISON TESTS PASSED');

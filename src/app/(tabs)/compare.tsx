@@ -17,6 +17,7 @@ import {
 } from '../../ui/kit';
 import { LoanCard } from '../../ui/offers';
 import { compareOverTime } from '../../lib/timeComparison';
+import { compareRisk } from '../../lib/riskComparison';
 
 
 const defaultAmount = (a: Loan, b: Loan) =>
@@ -199,7 +200,7 @@ export default function Compare() {
   }
 
   if (remaining > 0) {
-    parts.push(`${remaining} ${t('months')}`);
+    parts.push(`${remaining} ${t(remaining === 1 ? 'month' : 'months')}`);
   }
 
   return parts.join(' ');
@@ -303,6 +304,19 @@ export default function Compare() {
       { ...termsA, fee: fees[0] },
       { ...termsB, fee: fees[1] }
     );
+  } catch {
+    return null;
+  }
+
+
+  
+})();
+
+const riskComparison = (() => {
+  if (!result || !validAmount) return null;
+
+  try {
+    return compareRisk(a, b, amount, months);
   } catch {
     return null;
   }
@@ -467,7 +481,7 @@ export default function Compare() {
         </P>
 
         <P style={{ fontSize: 12 }}>
-          {t('period')}: {l.deadlineMonths} {t('months')}
+          {t('period')}: {formatDuration(l.deadlineMonths)}
         </P>
 
         {best && (
@@ -553,7 +567,7 @@ export default function Compare() {
             fontSize: 24,
             fontWeight: '800'
           }}>
-            {months} {t('months')}
+           {formatDuration(months)}
           </Text>
 
           {maxMonths > 1 && (
@@ -573,8 +587,8 @@ export default function Compare() {
             flexDirection: 'row',
             justifyContent: 'space-between'
           }}>
-            <P>1 {t('months')}</P>
-            <P>{maxMonths} {t('months')}</P>
+           <P>1 {t('month')}</P>
+           <P>{formatDuration(maxMonths)}</P>
           </View>
 
           <P style={{ fontSize: 12 }}>
@@ -772,6 +786,250 @@ export default function Compare() {
     <P style={{ fontSize: 12 }}>
       {t('estimate')}
     </P>
+  </Card>
+)}
+
+
+
+
+{/* SMART RISK COMPARISON */}
+
+{riskComparison && (
+  <Card>
+    <H>{t('riskComparison')}</H>
+    <P>{t('riskComparisonSub')}</P>
+
+    {[riskComparison.A, riskComparison.B].map(bank => (
+      <View
+        key={bank.loanId}
+        style={{
+          backgroundColor: C.bg,
+          borderRadius: 12,
+          padding: 14,
+          gap: 8
+        }}
+      >
+        <Text style={{
+          color: C.deep,
+          fontSize: 18,
+          fontWeight: '800'
+        }}>
+          {shortBank(bank.bank)}
+        </Text>
+
+        <P>{t('fixedProtection')}</P>
+
+        <Text style={{
+          color: C.deep,
+          fontSize: 24,
+          fontWeight: '800'
+        }}>
+          {bank.protectedMonths === null
+            ? t('notSpecified')
+            : bank.protectedMonths === 0
+              ? '0'
+              : formatDuration(bank.protectedMonths)}
+        </Text>
+
+        {bank.protectionPercent !== null && (
+          <View style={{
+            height: 14,
+            borderRadius: 7,
+            backgroundColor: '#D6A052',
+            overflow: 'hidden'
+          }}>
+            <View style={{
+              height: 14,
+              width: `${bank.protectionPercent}%`,
+              backgroundColor: '#25836B'
+            }} />
+          </View>
+        )}
+
+        <P>
+          {t('variableExposure')}:{' '}
+          {bank.exposedMonths === null
+            ? t('notSpecified')
+            : bank.exposedMonths === 0
+              ? '0'
+              : formatDuration(bank.exposedMonths)}
+        </P>
+
+        <View style={{
+          borderTopWidth: 1,
+          borderTopColor: C.line,
+          paddingTop: 10,
+          gap: 8
+        }}>
+          {[
+            [
+              t('rateType'),
+              v(bank.rateType)
+            ],
+            [
+              t('rate'),
+              pct(bank.initialRate)
+            ],
+            [
+              t('later'),
+              bank.laterRate === null
+                ? t('notSpecified')
+                : pct(bank.laterRate)
+            ],
+            [
+              t('minimumRate'),
+              bank.minimumRate === null
+                ? t('notSpecified')
+                : pct(bank.minimumRate)
+            ],
+            [
+              t('referenceRate'),
+              bank.referenceRate === null
+                ? t('notSpecified')
+                : `${bank.referenceRate}${
+                    bank.referenceMonths !== null
+                      ? ` (${bank.referenceMonths} ${t('months')})`
+                      : ''
+                  }`
+            ],
+            [
+              t('bankMargin'),
+              bank.bankMargin === null
+                ? t('notSpecified')
+                : `${bank.bankMargin} pp`
+            ],
+            [
+              t('incomeLimit'),
+              bank.incomeLimit === null
+                ? t('notSpecified')
+                : pct(bank.incomeLimit)
+            ],
+            [
+              t('fx'),
+              bank.foreignExchangeClause === null
+                ? t('notSpecified')
+                : bank.foreignExchangeClause
+                  ? t('yes')
+                  : t('no')
+            ],
+            [
+              t('secured'),
+              bank.secured === null
+                ? t('notSpecified')
+                : bank.secured
+                  ? t('yes')
+                  : t('no')
+            ],
+            [
+              t('lifeInsurance'),
+              bank.lifeInsurance === 'with'
+                ? t('insuranceWith')
+                : bank.lifeInsurance === 'without'
+                  ? t('insuranceWithout')
+                  : bank.lifeInsurance === 'mentioned'
+                    ? t('insuranceMentioned')
+                    : t('notSpecified')
+            ],
+            [
+              t('svt'),
+              pct(bank.totalCostRate)
+            ]
+          ].map(([label, value], index) => (
+            <View
+              key={index}
+              style={{
+                flexDirection: 'row',
+                justifyContent: 'space-between',
+                gap: 12
+              }}
+            >
+              <View style={{ flex: 1 }}>
+                <P>{label}</P>
+              </View>
+
+              <Text style={{
+                flex: 1,
+                textAlign: 'right',
+                color: C.ink,
+                fontWeight: '700'
+              }}>
+                {value}
+              </Text>
+            </View>
+          ))}
+        </View>
+
+        {bank.paymentChange !== null && (
+          <View style={{
+            backgroundColor: '#FFFFFF',
+            padding: 12,
+            borderRadius: 10,
+            gap: 4
+          }}>
+            <P>{t('paymentIncrease')}</P>
+
+            <Text style={{
+              color: C.deep,
+              fontSize: 20,
+              fontWeight: '800'
+            }}>
+              {money(bank.initialMonthly!, cur)}
+              {' → '}
+              {money(bank.futureMonthly!, cur)}
+            </Text>
+
+            <P>
+              {bank.paymentChange > 0 ? '+' : ''}
+              {money(bank.paymentChange, cur)}
+              {' / '}
+              {t('mo')}
+            </P>
+          </View>
+        )}
+
+        {bank.uncertain && (
+          <Note warn>{t('riskUnknown')}</Note>
+        )}
+      </View>
+    ))}
+
+    <View style={{
+      backgroundColor: C.bg,
+      padding: 14,
+      borderRadius: 12,
+      gap: 6
+    }}>
+      <H>{t('moreStable')}</H>
+
+      {riskComparison.moreStable === 'equal' ? (
+        <P>{t('equalProtection')}</P>
+      ) : riskComparison.moreStable === 'unknown' ? (
+        <P>{t('riskUnknown')}</P>
+      ) : (
+        <>
+          <Text style={{
+            color: C.deep,
+            fontSize: 18,
+            fontWeight: '800'
+          }}>
+            {shortBank(
+              riskComparison.moreStable === 'A'
+                ? riskComparison.A.bank
+                : riskComparison.B.bank
+            )}
+          </Text>
+
+          <P>
+            +{formatDuration(
+              riskComparison.protectionDifference!
+            )}
+          </P>
+        </>
+      )}
+    </View>
+
+    <Note warn>{t('riskNotice')}</Note>
+    <P>{t('estimate')}</P>
   </Card>
 )}
 

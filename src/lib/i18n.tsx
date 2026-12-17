@@ -123,6 +123,119 @@ timeUncertainty: [
   'Estimates depend on future interest rates and costs.'
 ],
 
+
+// Smart risk comparison
+
+riskComparison: [
+  'Споредба на ризик',
+  'Krahasimi i rrezikut',
+  'Risk comparison'
+],
+
+riskComparisonSub: [
+  'Врз основа на објавените банкарски услови.',
+  'Bazuar në kushtet e publikuara bankare.',
+  'Based on published bank conditions.'
+],
+
+fixedProtection: [
+  'Период со фиксна камата',
+  'Periudha me interes fiks',
+  'Fixed interest protection'
+],
+
+variableExposure: [
+  'Период со променлива камата',
+  'Periudha me interes të ndryshueshëm',
+  'Variable interest exposure'
+],
+
+moreStable: [
+  'Подолг период со фиксна камата',
+  'Periudhë më e gjatë me interes fiks',
+  'Longer fixed interest protection'
+],
+
+equalProtection: [
+  'Еднаква заштита од промена на каматата',
+  'Mbrojtje e njëjtë nga ndryshimi i interesit',
+  'Equal fixed interest protection'
+],
+
+minimumRate: [
+  'Минимална каматна стапка',
+  'Norma minimale e interesit',
+  'Minimum interest rate'
+],
+
+referenceRate: [
+  'Референтна каматна стапка',
+  'Norma referente e interesit',
+  'Reference rate'
+],
+
+bankMargin: [
+  'Банкарска маржа',
+  'Marzhi bankar',
+  'Bank margin'
+],
+
+incomeLimit: [
+  'Објавен лимит на кредитна способност',
+  'Kufiri i publikuar i aftësisë kreditore',
+  'Published credit capacity limit'
+],
+
+lifeInsurance: [
+  'Животно осигурување',
+  'Sigurimi i jetës',
+  'Life insurance'
+],
+
+insuranceWith: [
+  'Со осигурување',
+  'Me sigurim',
+  'With insurance'
+],
+
+insuranceWithout: [
+  'Без осигурување',
+  'Pa sigurim',
+  'Without insurance'
+],
+
+insuranceMentioned: [
+  'Наведено во условите',
+  'Përmendet në kushte',
+  'Mentioned in conditions'
+],
+
+notSpecified: [
+  'Не е наведено',
+  'Nuk është specifikuar',
+  'Not specified'
+],
+
+paymentIncrease: [
+  'Промена на месечната рата',
+  'Ndryshimi i këstit mujor',
+  'Monthly payment change'
+],
+
+riskNotice: [
+  'Идните променливи каматни стапки не се гарантирани.',
+  'Normat e ardhshme të ndryshueshme nuk janë të garantuara.',
+  'Future variable interest rates are not guaranteed.'
+],
+
+riskUnknown: [
+  'Нема доволно информации за целосна анализа.',
+  'Nuk ka informacion të mjaftueshëm për analizë të plotë.',
+  'Insufficient information for a complete analysis.'
+],
+month: ['месец', 'muaj', 'month'],
+
+
   } as const;
 
 
