@@ -1,57 +1,52 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import bankUrls from '../../data/bankUrls.json';
 import { Linking, View } from 'react-native';
-import { Text } from '../../ui/text';
-import { day, money, pct, shortBank, useData } from '../../lib/data';
-import { extraCost, loanLevel, typicalSvt } from '../../lib/level';
+import bankUrls from '../../data/bankUrls.json';
+import { CUR, day, money, pct, shortBank, useData } from '../../lib/data';
 import { useI18n } from '../../lib/i18n';
+import { isExpired } from '../../lib/match';
 import { isBullet, needsDeposit, readTerms } from '../../lib/terms';
-import { LEVEL, LevelTag, Scale } from '../../ui/Level';
-import { Body, Button, C, Card, H, Note, P, Row, Screen } from '../../ui/kit';
+import { BankHead, BankText } from '../../ui/detail';
+import { Body, Button, Card, DataTable, H2, InfoBanner, KeyStat, LinkText, Screen } from '../../ui/kit';
 
+const URLS = bankUrls as Record<string, string>;
+
+/** One loan, same layout as every offer: bank, four key numbers, terms, the bank's own text, actions. */
 export default function LoanScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>(); const { t, v } = useI18n();
-  const { loans } = useData(); const x = loans.find((l) => l.loanId === Number(id));
-  if (!x) return <Screen title={t('loans')} onBack={() => router.back()}><Body><P>{t('none')}</P></Body></Screen>;
-  const terms = readTerms(x); const params = { loan: String(x.loanId) };
-  const typical = needsDeposit(x) || isBullet(x) ? null : typicalSvt(loans, x); const home = x.loanTypeDescription === 'Станбени'; const mkd = x.currencyDescription === 'МКД';
-  const amount = Math.min(x.maxAmount, home ? (mkd ? 3600000 : 60000) : mkd ? 300000 : 5000); const months = Math.min(x.deadlineMonths, home ? 240 : 60);
-  const cost = extraCost(amount, months, x.totalCostRate); const diff = typical ? cost - extraCost(amount, months, typical) : 0; const level = typical ? loanLevel(x.totalCostRate, typical) : null;
+  const { id } = useLocalSearchParams<{ id: string }>(); const { t, f, v } = useI18n();
+  const x = useData().loans.find((l) => l.loanId === Number(id));
+  if (!x) return <Screen title={t('loans')} onBack={() => router.back()}><Body>{t('none')}</Body></Screen>;
+  const terms = readTerms(x);
+  const bullet = isBullet(x);
   return (
-    <Screen title={shortBank(x.bankDescription)} onBack={() => router.back()}>
-      <Body>
-        <Card>
-          <P>{t('svt')}</P><Text style={{ fontSize: 34, fontWeight: '700', color: C.deep }}>{pct(x.totalCostRate)}</Text>
-          <Row label={t('rate')} value={pct(x.nominalInterestRate)} help={t('hRate')} />
-          {terms.fixedMonths ? <Row label={`${t('after')} ${terms.fixedMonths / 12} ${t('years')}`} value={pct(terms.laterRate!)} /> : null}
-          <Note>{t('svtHelp')}</Note>
-        </Card>
-        {typical && level && <Card>
-          <P>{t('extra')} ({money(amount, x.currencyDescription)}, {months} {t('months')})</P>
-          <Text style={{ fontSize: 30, fontWeight: '700', color: C.ink }}>{money(cost, x.currencyDescription)}</Text>
-          <LevelTag kind="loan" level={level} />
-          <Text style={{ color: LEVEL[level].ink, fontSize: 15, fontWeight: '600' }}>{money(Math.abs(diff), x.currencyDescription)} {t(diff <= 0 ? 'lessThan' : 'moreThan')}</Text>
-          <Scale ratio={x.totalCostRate / typical} />
-          <P style={{ fontSize: 13 }}>{t('estimate')}</P>
-        </Card>}
-        {needsDeposit(x) && <Note warn>{t('needsDeposit')}</Note>}
-        {terms.incomplete && <Note warn>{t('unclear')}</Note>}
-        {isBullet(x) ? <Note warn>{t('bullet')}</Note> : (
-          <View style={{ gap: 10 }}>
-            <Button label={t('useCalc')} onPress={() => router.navigate({ pathname: '/calculator', params })} />
-            <Button ghost label={t('addCompare')} onPress={() => router.navigate({ pathname: '/compare', params })} />
-          </View>
-        )}
-        <Card>
-          <Row label={t('type')} value={v(x.loanTypeDescription)} /><Row label={t('maxAmount')} value={money(x.maxAmount, x.currencyDescription)} />
-          <Row label={t('period')} value={`${t('upTo')} ${x.deadlineMonths} ${t('months')}`} help={t('hTerm')} /><Row label={t('rateType')} value={v(x.interesetRateTypeDescription)} help={t(x.interesetRateTypeDescription === 'Фиксна' ? 'hFixed' : x.interesetRateTypeDescription === 'Варијабилна' ? 'hVariable' : 'hCombined')} />
-          <Row label={t('secured')} value={t(x.isLoanSecured ? 'yes' : 'no')} help={t('hSecured')} /><Row label={t('salary')} value={t(x.incomeTypeDescription === 'Банката' ? 'thisBank' : 'otherBank')} />
-          <Row label={t('fx')} value={t(x.foreignExchangeClause ? 'yes' : 'no')} help={t('hFx')} /><Row label={t('updated')} value={day(x.timestamp)} />
-        </Card>
-        {!!x.additionalData && <Card><H>{t('moreInfo')}</H><P>{x.additionalData}</P></Card>}
-        {/^https?:/.test(x.urlLoan ?? '') && <Button label={t('visit')} onPress={() => Linking.openURL(x.urlLoan)} />}
-        {!!(bankUrls as Record<string, string>)[x.bankDescription] && <Button ghost label={t('bankSite')} onPress={() => Linking.openURL((bankUrls as Record<string, string>)[x.bankDescription])} />}
-      </Body>
+    <Screen title={shortBank(x.bankDescription)} sub={v(x.loanTypeDescription)} onBack={() => router.back()}>
+      <BankHead bank={x.bankDescription} pill={v(x.interesetRateTypeDescription)} />
+      <Card>
+        <View style={{ flexDirection: 'row', gap: 16 }}><KeyStat label={t('svtShort')} value={pct(x.totalCostRate)} /><KeyStat label={t('nominal')} value={pct(x.nominalInterestRate)} /></View>
+        <View style={{ flexDirection: 'row', gap: 16 }}><KeyStat label={t('maxAmount')} value={money(x.maxAmount, x.currencyDescription)} /><KeyStat label={t('maxTerm')} value={`${x.deadlineMonths} ${t('mo')}`} /></View>
+        {terms.fixedMonths && terms.laterRate != null ? <KeyStat label={f('afterYears', { n: terms.fixedMonths / 12 })} value={pct(terms.laterRate)} /> : null}
+      </Card>
+      {needsDeposit(x) && <InfoBanner>{t('needsDeposit')}</InfoBanner>}
+      {terms.incomplete && <InfoBanner>{t('unclear')}</InfoBanner>}
+      {bullet && <InfoBanner>{t('bullet')}</InfoBanner>}
+      {isExpired(x.additionalData) && <InfoBanner>{t('expired')}</InfoBanner>}
+      <Card style={{ gap: 4 }}>
+        <H2>{t('conditions')}</H2>
+        <DataTable rows={[
+          { label: t('rateType'), value: v(x.interesetRateTypeDescription), help: { text: t('hRateType'), learn: 'help-rate-type' } },
+          { label: t('currency'), value: CUR[x.currencyDescription] ?? x.currencyDescription, help: { text: t('hCur') } },
+          { label: t('secured'), value: t(x.isLoanSecured ? 'yes' : 'no'), help: { text: t('hSecured'), learn: 'help-secured' } },
+          { label: t('salary'), value: t(x.incomeTypeDescription === 'Банката' ? 'thisBank' : 'otherBank'), help: { text: t('hSalary'), learn: 'help-salary' } },
+          { label: t('fx'), value: t(x.foreignExchangeClause ? 'yes' : 'no'), help: { text: t('hFx'), learn: 'help-fx-clause' } },
+          { label: t('sortUpdated'), value: day(x.timestamp) },
+        ]} />
+      </Card>
+      <BankText text={x.additionalData} />
+      {!bullet && <>
+        <Button label={t('simulateEarly')} onPress={() => router.navigate({ pathname: '/early', params: { loan: String(x.loanId) } })} />
+        <Button label={t('compareTime')} onPress={() => router.navigate({ pathname: '/time', params: { loan: String(x.loanId) } })} />
+      </>}
+      {/^https?:/.test(x.urlLoan ?? '') && <Button secondary arrow="↗" label={t('visit')} onPress={() => Linking.openURL(x.urlLoan)} />}
+      {!!URLS[x.bankDescription] && <View style={{ alignItems: 'center' }}><LinkText arrow="↗" label={t('bankSite')} onPress={() => Linking.openURL(URLS[x.bankDescription])} /></View>}
     </Screen>
   );
 }

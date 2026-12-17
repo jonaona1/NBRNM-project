@@ -1,72 +1,87 @@
-import { router, Href } from 'expo-router';
+import { Href, router } from 'expo-router';
+import { useState } from 'react';
 import { Image, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useData } from '../../lib/data';
-import { Lang, useI18n } from '../../lib/i18n';
-import { C, Card, H, Icon, IconName, P, R, Section } from '../../ui/kit';
-import { DataBar } from '../../ui/offers';
+import { day, useData } from '../../lib/data';
+import { Key, Lang, useI18n } from '../../lib/i18n';
+import { Accordion, Body, Button, C, Card, G, Gradient, GradientCard, H2, IconBox, IconName, OptionRow, R, SectionTitle, Sheet, SP, ts } from '../../ui/kit';
 import { Text } from '../../ui/text';
 
+const LANGS: [Lang, string, string][] = [['mk', 'MK', 'Македонски'], ['sq', 'AL', 'Shqip'], ['en', 'EN', 'English']];
+
 export default function Home() {
-  const { t, lang, setLang } = useI18n(); const { loans, deposits } = useData(); const top = useSafeAreaInsets().top;
-  const main = (icon: IconName, title: string, sub: string, count: number, kind: 'loan' | 'deposit') => (
-    <Pressable onPress={() => router.navigate({ pathname: '/offers', params: { kind } })} accessibilityRole="button" style={({ pressed }) => ({ flex: 1, backgroundColor: pressed ? C.pale : '#fff', borderRadius: R.md, borderWidth: 1, borderColor: C.line, borderTopWidth: 3, borderTopColor: C.blue, padding: 14, gap: 4 })}>
-      <Icon name={icon} size={32} />
-      <Text style={{ color: C.ink, fontSize: 17, fontWeight: '600', marginTop: 8 }}>{title}</Text>
-      <Text style={{ color: C.soft, fontSize: 12, lineHeight: 17 }}>{sub}</Text>
-      <Text style={{ color: C.blue, fontSize: 12, fontWeight: '600', marginTop: 4 }}>{count} {t('offers')}</Text>
-    </Pressable>
+  const { t, lang, setLang } = useI18n(); const { loans, deposits, source } = useData(); const top = useSafeAreaInsets().top;
+  const [langOpen, setLangOpen] = useState(false);
+  const newest = [...loans, ...deposits].reduce((m, x) => (x.timestamp > m ? x.timestamp : m), '');
+
+  // One card per tool: icon, title, what it does and when to use it, one button
+  const tool = (icon: IconName, title: string, body: Key, action: Key, path: Href) => (
+    <Card key={title}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}><IconBox name={icon} /><H2 style={{ flex: 1 }}>{title}</H2></View>
+      <Body>{t(body)}</Body>
+      <Button secondary label={t(action)} onPress={() => router.navigate(path)} />
+    </Card>
   );
-  const steps: [string, string, Href][] = [
-    [t('finder'), t('finderSub'), '/finder'], [t('allBanks'), t('allBanksSub'), '/banks'],
-    [t('versus'), t('versusSub'), '/compare'], [t('early'), t('earlySub'), '/calculator'],
-  ];
+
   return (
-    <ScrollView style={{ backgroundColor: C.bg }} contentContainerStyle={{ paddingBottom: 28 }}>
-      <View style={{ backgroundColor: C.deep, paddingTop: top + 12, paddingHorizontal: 16, paddingBottom: 22, borderBottomWidth: 2, borderBottomColor: C.gold }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+    <ScrollView style={{ backgroundColor: C.bg }} contentContainerStyle={{ paddingBottom: 40 }}>
+      {/* Hero. A licensed photo can go behind the navy overlay later; until then the gradient and the faded emblem. */}
+      <Gradient colors={G.hero} style={{ paddingTop: top + 14, paddingHorizontal: SP.side, paddingBottom: 56, borderBottomLeftRadius: R.lg, borderBottomRightRadius: R.lg, overflow: 'hidden' }}>
+        <Image source={require('../../../assets/brand/nbrm-emblem.png')} resizeMode="contain" accessibilityElementsHidden importantForAccessibility="no"
+          style={{ position: 'absolute', right: -40, top: top + 40, width: 230, height: 256, opacity: 0.12 }} />
+        <Text style={[ts.label, { color: C.white85 }]}>{t('dataFrom')} {day(newest)}{source === 'saved' ? ` · ${t('saved')}` : ''}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 14 }}>
           <View style={{ flex: 1 }}>
-            <Image source={require('../../../assets/brand/nbrm-logo.png')} style={{ width: 189, height: 40 }} resizeMode="contain" accessibilityLabel="Народна банка на Република Северна Македонија" />
+            <Image source={require('../../../assets/brand/nbrm-logo.png')} style={{ width: 170, height: 36 }} resizeMode="contain" accessibilityLabel="Народна банка на Република Северна Македонија" />
           </View>
-          {(['mk', 'sq', 'en'] as Lang[]).map((l) => (
-            <Pressable key={l} onPress={() => setLang(l)} hitSlop={6} accessibilityRole="button" accessibilityState={{ selected: l === lang }} style={{ paddingHorizontal: 9, paddingVertical: 6, borderBottomWidth: 2, borderBottomColor: l === lang ? C.gold : 'transparent' }}>
-              <Text style={{ fontWeight: '600', fontSize: 12, color: l === lang ? '#fff' : '#AAB9D3' }}>{{ mk: 'MK', sq: 'AL', en: 'EN' }[l]}</Text>
-            </Pressable>
-          ))}
+          <Pressable onPress={() => setLangOpen(true)} accessibilityRole="button" accessibilityLabel={t('language')} hitSlop={6}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(255,255,255,0.16)', borderRadius: R.pill, paddingHorizontal: 16, height: 44 }}>
+            <Text style={{ color: C.white, fontSize: 13, fontWeight: '700' }}>{LANGS.find(([l]) => l === lang)?.[1]}</Text>
+            <Text style={{ color: C.gold, fontSize: 13, fontWeight: '700' }}>{'▾'}</Text>
+          </Pressable>
         </View>
-        <Text accessibilityRole="header" style={{ color: '#fff', fontSize: 21, lineHeight: 28, fontWeight: '600', textTransform: 'uppercase', marginTop: 18 }}>{t('heroTitle')}</Text>
-        <Text style={{ color: '#CBD6EA', fontSize: 13, lineHeight: 20, marginTop: 8 }}>{t('heroText')}</Text>
-      </View>
+        <Text accessibilityRole="header" style={[ts.display, { marginTop: 32 }]}>{t('heroTitle')}</Text>
+        <Text style={[ts.body, { color: C.white85, marginTop: 10 }]}>{t('heroText')}</Text>
+      </Gradient>
 
-      <View style={{ paddingHorizontal: 16, paddingTop: 16, gap: 10 }}>
-        <View style={{ flexDirection: 'row', gap: 10 }}>
-          {main('loan', t('loans'), t('borrow'), loans.length, 'loan')}{main('deposit', t('deposits'), t('save'), deposits.length, 'deposit')}
+      <View style={{ paddingHorizontal: SP.side, gap: SP.gap, marginTop: -28 }}>
+        <View style={{ flexDirection: 'row', gap: 12 }}>
+          <GradientCard colors={G.blue} first={t('loans')} second={`${loans.length} ${t('offers')}`} onPress={() => router.navigate({ pathname: '/search', params: { kind: 'loan' } })} />
+          <GradientCard dark colors={G.gold} first={t('deposits')} second={`${deposits.length} ${t('offers')}`} onPress={() => router.navigate({ pathname: '/search', params: { kind: 'deposit' } })} />
         </View>
 
-        <Section>{t('guide')}</Section>
-        <Card style={{ padding: 0, gap: 0 }}>
-          {steps.map(([title, sub, path], i) => (
-            <Pressable key={title} onPress={() => router.navigate(path)} accessibilityRole="button" style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderTopWidth: i ? 1 : 0, borderTopColor: C.line, backgroundColor: pressed ? C.pale : 'transparent' })}>
-              <Text style={{ color: '#9A7B3A', fontSize: 15, fontWeight: '700', width: 22 }}>{i + 1}</Text>
-              <View style={{ flex: 1, gap: 2 }}><H>{title}</H><P>{sub}</P></View>
-              <Icon name="next" size={16} color={C.blue} />
-            </Pressable>
+        <SectionTitle>{t('whatDo')}</SectionTitle>
+        {tool('search', t('tabSearch'), 'searchBody', 'goSearch', '/search')}
+        {tool('calc', t('tabEarly'), 'earlyBody', 'goEarly', '/early')}
+        {tool('trend', t('tabTime'), 'timeBody', 'goTime', '/time')}
+
+        <SectionTitle>{t('aboutPlatform')}</SectionTitle>
+        <Card style={{ paddingVertical: 4, gap: 0 }}>
+          {([['whatQ', 'whatA'], ['purposeQ', 'purposeA'], ['howQ', 'howA'], ['whoQ', 'whoA']] as const).map(([q, a]) => (
+            <Accordion key={q} title={t(q)}><Body>{t(a)}</Body></Accordion>
           ))}
+          <Accordion last title={t('important')}>
+            {(['imp1', 'imp2', 'imp3', 'impLoan'] as const).map((k) => <Body key={k}>{t(k)}</Body>)}
+          </Accordion>
         </Card>
 
-        <Section>{t('aboutPlatform')}</Section>
         <Card>
-          {([['whatQ', 'whatA'], ['howQ', 'howA'], ['whoQ', 'whoA']] as const).map(([q, a]) => (
-            <View key={q} style={{ gap: 3 }}><H>{t(q)}</H><P>{t(a)}</P></View>
-          ))}
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 20, borderTopWidth: 1, borderTopColor: C.line, paddingTop: 12 }}>
-            {([['learn', '/learn'], ['important', '/about']] as const).map(([k, path]) => (
-              <Pressable key={k} onPress={() => router.push(path)} hitSlop={8} accessibilityRole="link"><Text style={{ color: C.blue, fontSize: 13, fontWeight: '600', textDecorationLine: 'underline' }}>{t(k)}</Text></Pressable>
-            ))}
-          </View>
+          <H2>{t('needHelp')}</H2>
+          <Body>{t('needHelpText')}</Body>
+          <Button label={t('openHelp')} onPress={() => router.navigate('/help')} />
         </Card>
-        <DataBar />
+
+        <View style={{ backgroundColor: C.navy800, borderRadius: R.lg, padding: 20, gap: 10 }}>
+          <Image source={require('../../../assets/brand/nbrm-logo.png')} style={{ width: 130, height: 28 }} resizeMode="contain" accessibilityLabel="НБРСМ" />
+          <Text style={[ts.body, { color: C.white }]}>{t('footerSource')}</Text>
+          <Text style={[ts.label, { color: C.white85 }]}>{t('dataFrom')} {day(newest)}</Text>
+          <Text style={[ts.label, { color: C.white85 }]}>{t('footerEstimate')}</Text>
+        </View>
       </View>
+
+      <Sheet visible={langOpen} onClose={() => setLangOpen(false)} title={t('language')}>
+        {LANGS.map(([l, , name], i) => <OptionRow key={l} label={name} on={l === lang} last={i === LANGS.length - 1} onPress={() => { setLang(l); setLangOpen(false); }} />)}
+      </Sheet>
     </ScrollView>
   );
 }

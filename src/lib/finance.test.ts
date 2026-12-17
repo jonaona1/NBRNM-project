@@ -470,3 +470,65 @@ console.log('ALL SMART COMPARISON TESTS PASSED');
   near(feeFromSvt(50000, 360, { rate: 3.3 }, 3.35), 0, 50);
   console.log('SVT cost estimate checks passed');
 }
+
+// Over time eligibility: only offers whose rate is known for the whole period
+{
+  const { eligible, whyNot, rateKnown, bankReason } = require('./eligibility') as typeof import('./eligibility');
+  const { needsDeposit, isBullet } = require('./terms') as typeof import('./terms');
+  const all = loans as any[];
+  const need = (l: any) => ({ type: l.loanTypeDescription, cur: l.currencyDescription, amount: 1000 });
+  let ok = 0;
+  for (const l of all) {
+    if (!eligible(l, need(l))) continue; ok++;
+    // Nothing the picker allows can later show "rate unknown"
+    assert.equal(readTerms(l).incomplete, false, `${l.loanId} incomplete`);
+    assert.notEqual(l.interesetRateTypeDescription, 'Варијабилна');
+    assert(!needsDeposit(l) && !isBullet(l));
+    assert(['МКД', 'ЕУР'].includes(l.currencyDescription));
+  }
+  assert(ok > 20, `only ${ok} eligible offers`);
+  // Variable rates are never eligible; fixed ones always have a known rate
+  for (const l of all.filter((x) => x.interesetRateTypeDescription === 'Варијабилна')) assert.equal(rateKnown(l), false);
+  for (const l of all.filter((x) => x.interesetRateTypeDescription === 'Фиксна')) assert.equal(rateKnown(l), true);
+  // A combined offer with a readable later rate is eligible: 62045 is 5% for 2 years, then 7,65%
+  const known = all.find((x) => x.loanId === 62045);
+  assert.equal(rateKnown(known), true);
+  // Amount, term, currency and type checks, in that order
+  const fixedHousing = { ...all.find((x) => x.interesetRateTypeDescription === 'Фиксна' && x.currencyDescription === 'МКД' && !needsDeposit(x) && !isBullet(x)), loanTypeDescription: 'Станбени', deadlineMonths: 240 };
+  assert.deepEqual(whyNot(fixedHousing, { type: 'Станбени', cur: fixedHousing.currencyDescription, amount: fixedHousing.maxAmount + 1 }), { kind: 'max', max: fixedHousing.maxAmount });
+  assert.deepEqual(whyNot(fixedHousing, { type: 'Станбени', cur: 'УСД', amount: 1 }), { kind: 'type' });
+  assert.equal(whyNot({ ...fixedHousing, deadlineMonths: 96 }, { type: 'Станбени', cur: fixedHousing.currencyDescription, amount: 1 })!.kind, 'term');
+  const consumer = { ...fixedHousing, loanTypeDescription: 'Потрошувачки-пензионери', deadlineMonths: 36 };
+  assert.equal(eligible(consumer, { type: 'Потрошувачки-пензионери', cur: consumer.currencyDescription, amount: 1 }), true);
+  // A bank's reason is the one that got furthest: biggest amount among the offers that were too small
+  assert.deepEqual(bankReason([{ ...fixedHousing, maxAmount: 100 }, { ...fixedHousing, maxAmount: 300 }], { type: 'Станбени', cur: fixedHousing.currencyDescription, amount: 1000 }), { kind: 'max', max: 300 });
+  console.log('Over time eligibility checks passed');
+}
+
+// Fees estimated from SVT, used in Over time
+{
+  const { estimateFee, summary: sum } = require('./finance') as typeof import('./finance');
+  const all = loans as any[];
+  const base = all.find((x) => x.loanId === 62044);
+  // SVT equal to the nominal rate's own effective rate: no hidden costs
+  near(estimateFee({ ...base, nominalInterestRate: 6, totalCostRate: (Math.pow(1.005, 12) - 1) * 100, additionalData: '' }, 600000, 120), 0, 1);
+  // SVT below the nominal rate: never a negative fee
+  assert.equal(estimateFee({ ...base, nominalInterestRate: 6, totalCostRate: 5, additionalData: '' }, 600000, 120), 0);
+  // Round trip: a loan with a 10.000 fee has some SVT; reading the fee back from that SVT gives 10.000
+  const plan = sum(600000, 120, { rate: 6 }).plan; let lo = 0, hi = 20;
+  for (let k = 0; k < 80; k++) { const mid = (lo + hi) / 2; const j = Math.pow(1 + mid / 100, 1 / 12) - 1; let pv = 0; for (let i = 1; i <= 120; i++) pv += (plan[i].paid - plan[i - 1].paid) / Math.pow(1 + j, i); pv > 590000 ? (lo = mid) : (hi = mid); }
+  near(estimateFee({ ...base, nominalInterestRate: 6, totalCostRate: lo, additionalData: '' }, 600000, 120), 10000, 2);
+  // Real case: UNI 4,3% with SVT 5,7% hides much more than TTK 4,9% with SVT 5,1%
+  const uni = all.find((x) => x.loanId === 62167), ttk = all.find((x) => x.loanId === 62044);
+  assert(estimateFee(uni, 600000, 95) > 20000); assert(estimateFee(ttk, 600000, 95) < 3000);
+  const fees = (m: number) => ({ A: estimateFee(uni, 600000, m), B: estimateFee(ttk, 600000, m) });
+  // Rates only: UNI looks cheaper (the old, wrong result). With fees: TTK, the lower SVT, wins at the full term
+  assert.equal(compareOverTime(600000, 95, readTerms(uni), readTerms(ttk)).results[94].winner, 'A');
+  assert.equal(compareOverTime(600000, 95, readTerms(uni), readTerms(ttk), fees).results[94].winner, 'B');
+  // Low rate with a high fee vs a higher rate with no fee: the cheaper bank changes over time
+  const sw = compareOverTime(600000, 120, { rate: 5 }, { rate: 6 }, () => ({ A: 20000, B: 0 }));
+  assert.equal(sw.switches.length, 1); assert.equal(sw.switches[0].from, 'B'); assert.equal(sw.switches[0].to, 'A');
+  // Without the optional fees, Sanie's function works as before
+  assert.equal(compareOverTime(600000, 120, { rate: 5, fee: 20000 }, { rate: 6 }).switches.length, 1);
+  console.log('SVT fee estimate checks passed');
+}
