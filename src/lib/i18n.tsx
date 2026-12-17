@@ -5,6 +5,18 @@ export type Lang = 'mk' | 'sq' | 'en';
 // [Macedonian, Albanian, English]
 const S = {
   navOffers: ['Понуди', 'Ofertat', 'Offers'], maxTerm: ['Макс. рок', 'Afati maks.', 'Max. term'], svtShort: ['СВТ', 'SVT', 'SVT'], rateShort: ['Тип камата', 'Lloji', 'Rate type'],
+  payOffAfter: ['Целиот долг го враќам по', 'E shlyej krejt borxhin pas', 'I pay off the whole debt after'],
+  paidUntil: ['Платени рати до тогаш', 'Këste të paguara deri atëherë', 'Instalments paid until then'],
+  leftToPay: ['Преостанат долг што го враќате', 'Borxhi i mbetur që e ktheni', 'Remaining debt you pay off'],
+  earlyFeeLabel: ['Надомест за предвремено враќање', 'Tarifa e shlyerjes së parakohshme', 'Early repayment fee'],
+  interestSaved: ['Заштедена камата', 'Interesi i kursyer', 'Interest saved'],
+  netSaving: ['Нето заштеда по надоместот', 'Kursimi neto pas tarifës', 'Net saving after the fee'],
+  netLoss: ['Надоместот е поголем од заштедата', 'Tarifa është më e madhe se kursimi', 'The fee is bigger than the saving'],
+  totalEarly: ['Вкупно платено со предвремено враќање', 'Gjithsej e paguar me shlyerje të parakohshme', 'Total paid with early payoff'],
+  totalPlanned: ['Вкупно според договорот', 'Gjithsej sipas kontratës', 'Total under the contract'],
+  feeOfDebt: ['% од долгот', '% e borxhit', '% of debt'], feeFixed: ['Фиксен износ', 'Shumë fikse', 'Fixed amount'],
+  feeCheck: ['Внесете го надоместот од договорот. Кај варијабилна камата често нема надомест.', 'Shkruani tarifën nga kontrata. Te interesi i ndryshueshëm shpesh nuk ka tarifë.', 'Enter the fee from your contract. With a variable rate there is often no fee.'],
+  paidOff: ['Исплатено', 'E shlyer', 'Paid off'],
   institution: ['Финансиска институција', 'Institucioni financiar', 'Financial institution'], sortUpdated: ['Ажурирано на', 'Përditësuar më', 'Updated on'],
   visit: ['Посети ја страната', 'Vizito faqen', 'Visit the page'], bankSite: ['Веб-страница на банката', 'Faqja e bankës', "Bank's website"], moreInfo: ['Додатни информации', 'Informacione shtesë', 'Additional information'],
   asc: ['растечки', 'në rritje', 'ascending'], desc: ['опаѓачки', 'në zbritje', 'descending'],

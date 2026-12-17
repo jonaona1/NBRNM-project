@@ -429,3 +429,28 @@ console.log('ALL TIME COMPARISON TESTS PASSED');
 
 
 console.log('ALL SMART COMPARISON TESTS PASSED');
+// Early payoff: 10,000 at 6% over 10 years, paid off after 5 years
+{
+  const { payoff } = require('./finance') as typeof import('./finance');
+  const r = payoff(10000, 120, { rate: 6 }, 60);
+  near(r.full.monthly, 111.02, 0.01);
+  near(r.paidSoFar, 6661.23, 0.5);
+  near(r.left, 5742.60, 0.01);
+  near(r.total, 12403.83, 0.01);
+  near(r.full.total, 13322.46, 0.5);
+  near(r.interestSaved, 918.63, 0.01);
+  near(r.net, r.interestSaved);
+  // A 1% fee on the remaining debt is 57.43, so the net saving drops by that much
+  const f = payoff(10000, 120, { rate: 6 }, 60, { kind: 'pct', value: 1 });
+  near(f.feeAmount, 57.43, 0.01); near(f.net, r.interestSaved - f.feeAmount, 0.001);
+  const fx = payoff(10000, 120, { rate: 6 }, 60, { kind: 'fixed', value: 100 });
+  near(fx.net, r.interestSaved - 100, 0.01);
+  // Paying off at the very end saves nothing and charges no fee
+  const end = payoff(10000, 120, { rate: 6 }, 120, { kind: 'pct', value: 1 });
+  near(end.net, 0, 0.01); near(end.feeAmount, 0, 0.001);
+  // A large fee can wipe out the saving
+  assert(payoff(10000, 120, { rate: 6 }, 108, { kind: 'fixed', value: 500 }).net < 0);
+  // The chart line drops to zero at the payoff month
+  assert.equal(r.balances[60], 0); assert(r.balances[59] > 5700);
+  console.log('Early payoff checks passed');
+}
