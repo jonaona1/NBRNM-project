@@ -1,14 +1,15 @@
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { FlatList, Modal, Pressable, Text, View } from 'react-native';
+import { FlatList, Modal, Pressable, View } from 'react-native';
+import { Text } from '../ui/text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { CUR, Loan, money, pct, shortBank, useData } from '../../lib/data';
-import { crossover, lead, summary } from '../../lib/finance';
-import { useI18n } from '../../lib/i18n';
-import { byTotalCost, isBullet, readTerms } from '../../lib/terms';
-import { Chart } from '../../ui/Chart';
-import { Badge, Body, C, Card, H, Icon, Note, NumberField, P, Screen } from '../../ui/kit';
-import { LoanCard } from '../../ui/offers';
+import { CUR, Loan, money, pct, shortBank, useData } from '../lib/data';
+import { crossover, lead, summary } from '../lib/finance';
+import { useI18n } from '../lib/i18n';
+import { byTotalCost, isBullet, readTerms } from '../lib/terms';
+import { Chart } from '../ui/Chart';
+import { Badge, Body, C, Card, H, Icon, Note, NumberField, P, Screen } from '../ui/kit';
+import { LoanCard } from '../ui/offers';
 
 const similar = (a: Loan, b: Loan) => a.currencyDescription === b.currencyDescription && a.loanTypeDescription === b.loanTypeDescription;
 /** Opening example: the first real pair where the bank with the lower starting rate ends up dearer. */
@@ -34,7 +35,7 @@ export default function Compare() {
   }, [id, withId, askAmount, loans]);
   const pair = ids?.map((i) => loans.find((l) => l.loanId === i)) as (Loan | undefined)[] | undefined;
   const [a, b] = pair ?? [];
-  if (!a || !b) return <Screen title={t('compare')}><Body><P>{t('loading')}</P></Body></Screen>;
+  if (!a || !b) return <Screen title={t('versus')} onBack={() => router.back()}><Body><P>{t('loading')}</P></Body></Screen>;
   const months = Math.min(a.deadlineMonths, b.deadlineMonths, Number(askMonths) || Infinity); const cur = a.currencyDescription; const sum = Math.max(amount, 1);
   const A = summary(sum, months, { ...readTerms(a), fee: fees[0] }); const B = summary(sum, months, { ...readTerms(b), fee: fees[1] });
   const aWins = A.total <= B.total; const win = aWins ? a : b; const diff = Math.abs(A.total - B.total);
@@ -61,7 +62,7 @@ export default function Compare() {
     );
   };
   return (
-    <Screen title={t('compare')}>
+    <Screen title={t('versus')} onBack={() => router.back()}>
       <Body>
         <View style={{ flexDirection: 'row', gap: 10 }}>{side(a, 0, A)}{side(b, 1, B)}</View>
         <Card>

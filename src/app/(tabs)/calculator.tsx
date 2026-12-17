@@ -1,7 +1,8 @@
 import Slider from '@react-native-community/slider';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '../../ui/text';
 import { CUR, money, pct, shortBank, useData } from '../../lib/data';
 import { summary, Terms } from '../../lib/finance';
 import { useI18n } from '../../lib/i18n';

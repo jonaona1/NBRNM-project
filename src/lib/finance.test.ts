@@ -2,6 +2,7 @@ import assert from 'node:assert';
 import deposits from '../data/deposit.json';
 import loans from '../data/loan.json';
 import { crossover, lead, payment, schedule, summary } from './finance';
+import { depositLevel, extraCost, loanLevel, median } from './level';
 import { isExpired, matchDeposits, matchLoans } from './match';
 import { readTerms } from './terms';
 
@@ -26,6 +27,8 @@ const all = loans as any[]; const need = { goal: 'car' as const, cur: 'МКД', 
 const car = matchLoans(all, need); assert(car.offers.length >= 2 && !car.over); assert(car.offers.every((o) => o.highest <= 12000 && o.loan.maxAmount >= 600000 && /автомобил|возил/i.test(o.loan.additionalData)));
 assert(matchLoans(all, { ...need, budget: 5000 }).over); assert(matchLoans(all, { ...need, salary: false }).offers.every((o) => o.loan.incomeTypeDescription === 'Друга банка'));
 const dep = matchDeposits(deposits as any[], { cur: 'МКД', amount: 100000, months: 12, salary: false }); assert(dep.length === 3 && dep.every((d) => d.maxAmount <= 100000));
+near(extraCost(300000, 60, 5.1), 39555); assert.equal(median([3, 1, 2, 4]), 2.5);
+assert.deepEqual([loanLevel(5.1, 5.965), loanLevel(5.9, 5.965), loanLevel(6.31, 5.965)], ['good', 'mid', 'high']); assert.deepEqual([depositLevel(4, 3), depositLevel(3.1, 3), depositLevel(1, 3)], ['good', 'mid', 'high']);
 assert(isExpired('со важност до 31.08.2026', new Date(2026, 11, 17))); assert(!isExpired('во промотивен период до 31.01.2027 година', new Date(2026, 11, 17))); assert(!isExpired('со важност од 01.06.2026'));
 for (const goal of ['personal', 'home', 'car', 'green', 'pension'] as const) { const r = matchLoans(all, { goal, cur: goal === 'home' ? 'ЕУР' : 'МКД', amount: goal === 'home' ? 60000 : 150000, months: goal === 'home' ? 240 : 36, salary: true, budget: 0 }); console.log(goal, r.offers.map((o) => `${o.bankDescription} ${o.loan.loanId} ${o.loan.totalCostRate}% ${Math.round(o.monthly)}`)); }
 for (const m of [6, 12, 24, 36, 60]) console.log('save', m, matchDeposits(deposits as any[], { cur: 'МКД', amount: 100000, months: m, salary: true }).map((d) => `${d.bankDescription} ${d.deadlineMonths}m ${d.nominalInterestRate}% ${d.additionalData.slice(0, 40)}`));

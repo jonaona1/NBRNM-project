@@ -23,9 +23,9 @@ export function Chart({ series, marker, label, yearWord, height = 226 }: { serie
       {w > 0 && n > 0 && (
         <Svg width={w} height={height}>
           {ticks.map((v) => <Line key={`l${v}`} x1={L} x2={w - R} y1={y(v)} y2={y(v)} stroke={v === 0 ? C.sky : C.line} />)}
-          {ticks.map((v) => <T key={`t${v}`} x={L - 6} y={y(v) + 4} fontSize={12} fill={C.soft} textAnchor="end">{short(v)}</T>)}
-          {Array.from({ length: Math.floor(years / step) + 1 }, (_, i) => i * step).map((k) => <T key={k} x={x(k * 12)} y={height - 25} fontSize={12} fill={C.soft} textAnchor="middle">{k}</T>)}
-          <T x={(L + w - R) / 2} y={height - 6} fontSize={12} fill={C.soft} textAnchor="middle">{yearWord}</T>
+          {ticks.map((v) => <T key={`t${v}`} x={L - 6} y={y(v) + 4} fontFamily="Montserrat-Medium" fontSize={12} fill={C.soft} textAnchor="end">{short(v)}</T>)}
+          {Array.from({ length: Math.floor(years / step) + 1 }, (_, i) => i * step).map((k) => <T key={k} x={x(k * 12)} y={height - 25} fontFamily="Montserrat-Medium" fontSize={12} fill={C.soft} textAnchor="middle">{k}</T>)}
+          <T x={(L + w - R) / 2} y={height - 6} fontFamily="Montserrat-Medium" fontSize={12} fill={C.soft} textAnchor="middle">{yearWord}</T>
           {series.map((s, i) => s.fill && <Path key={`f${i}`} d={`${line(s.values)}L${x(s.values.length - 1)} ${y(0)}L${x(0)} ${y(0)}Z`} fill={s.fill} />)}
           {series.map((s, i) => <Path key={i} d={line(s.values)} stroke={s.color} strokeWidth={3} strokeDasharray={s.dashed ? '6 5' : undefined} fill="none" strokeLinejoin="round" />)}
           {marker != null && marker <= n && <>

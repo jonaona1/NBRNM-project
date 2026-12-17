@@ -1,11 +1,14 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '../ui/text';
 import { CUR, money, pct, shortBank, useData } from '../lib/data';
 import { depositInterest } from '../lib/finance';
+import { loanLevel, median } from '../lib/level';
 import { Key, useI18n } from '../lib/i18n';
 import { Goal, matchDeposits, matchLoans, salaryOnly, SAVE_TERMS } from '../lib/match';
 import { readTerms } from '../lib/terms';
+import { LevelTag } from '../ui/Level';
 import { Badge, Body, Button, C, Card, Chip, H, Icon, IconName, Note, NumberField, P, Row, Screen } from '../ui/kit';
 
 const GOALS: [Goal | 'save', Key, IconName][] = [['personal', 'gPersonal', 'person'], ['home', 'gHome', 'home'], ['car', 'gCar', 'car'], ['green', 'gGreen', 'leaf'], ['pension', 'gPension', 'clock'], ['save', 'gSave', 'deposit']];
@@ -28,6 +31,7 @@ export default function Finder() {
   );
   const found = matchLoans(loans, { goal: saving ? 'personal' : (goal as Goal), cur, amount, months, salary, budget });
   const saved = saving ? matchDeposits(deposits, { cur, amount, months, salary }) : [];
+  const market = saving ? [] : matchLoans(loans, { goal: goal as Goal, cur, amount, months, salary, budget: 0 }, 99).offers.map((o) => o.loan.totalCostRate);
   const lowest = Math.min(...found.offers.map((o) => o.loan.totalCostRate));
   const reason = (o: (typeof found.offers)[number]) => {
     const x = readTerms(o.loan); const type = o.loan.interesetRateTypeDescription;
@@ -40,7 +44,7 @@ export default function Finder() {
   );
   return (
     <Screen title={step === last ? t('top') : t('finder')} onBack={back}>
-      <View style={{ height: 5, backgroundColor: C.line }}><View style={{ height: 5, width: `${((step + 1) / (last + 1)) * 100}%`, backgroundColor: C.deep }} /></View>
+      <View style={{ height: 5, backgroundColor: C.pale }}><View style={{ height: 5, width: `${((step + 1) / (last + 1)) * 100}%`, backgroundColor: C.blue }} /></View>
       <Body>
         {step === 0 && <><Q>{t('qGoal')}</Q>{GOALS.map(([g, k, i]) => option(g, t(k), () => choose(g), i))}</>}
         {step === 1 && <>
@@ -65,6 +69,7 @@ export default function Finder() {
               {head(o.bankDescription, i, money(o.monthly, cur), t('monthly'))}
               {o.laterMonthly && Math.round(o.laterMonthly) !== Math.round(o.monthly) ? <Row label={`${t('monthly')}, ${t('later')}`} value={money(o.laterMonthly, cur)} /> : null}
               <Row label={t('total')} value={money(o.total, cur)} /><Row label={t('svt')} value={pct(o.loan.totalCostRate)} />
+              {market.length >= 4 && <LevelTag kind="loan" level={loanLevel(o.loan.totalCostRate, median(market))} />}
               {o.loan.totalCostRate === lowest && <Text style={{ color: C.green, fontSize: 15, fontWeight: '700' }}>{t('rCost')}</Text>}
               <Text style={{ color: r.warn ? C.amber : C.green, fontSize: 15, fontWeight: '600' }}>{r.text}</Text>
               {goal === 'car' && /хибрид/i.test(o.loan.additionalData ?? '') && <Text style={{ color: C.amber, fontSize: 15, fontWeight: '600' }}>{t('ecoCar')}</Text>}

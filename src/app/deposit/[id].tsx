@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Linking, Text } from 'react-native';
+import { Linking } from 'react-native';
+import { Text } from '../../ui/text';
 import { CUR, day, money, pct, shortBank, useData } from '../../lib/data';
 import { depositInterest } from '../../lib/finance';
 import { isExpired } from '../../lib/match';

@@ -20,7 +20,7 @@ const onePerBank = <T extends { bankDescription: string }>(list: T[]) => list.fi
 
 export type LoanNeed = { goal: Goal; cur: string; amount: number; months: number; salary: boolean; budget: number };
 /** Best offer per bank, cheapest published total cost rate first. */
-export const matchLoans = (loans: Loan[], n: LoanNeed) => {
+export const matchLoans = (loans: Loan[], n: LoanNeed, limit = 3) => {
   const fit = loans
     .filter((l) => GOALS[n.goal](l) && l.currencyDescription === n.cur && l.maxAmount >= n.amount && l.deadlineMonths >= n.months && (n.salary || l.incomeTypeDescription === 'Друга банка') && !isBullet(l) && !needsDeposit(l) && !isExpired(l.additionalData))
     .sort(byTotalCost)
@@ -28,16 +28,16 @@ export const matchLoans = (loans: Loan[], n: LoanNeed) => {
   const within = n.budget > 0 ? fit.filter((x) => x.highest <= n.budget) : fit;
   const over = within.length === 0 && fit.length > 0;
   const list = over ? [...fit].sort((a, b) => a.highest - b.highest) : within;
-  return { over, offers: onePerBank(list).slice(0, 3) };
+  return { over, offers: onePerBank(list).slice(0, limit) };
 };
 
 // Banks rarely offer exactly 12 or 24 months, so each choice covers the nearby terms.
 export const SAVE_TERMS: Record<number, [number, number]> = { 6: [6, 9], 12: [12, 15], 24: [24, 30], 36: [36, 37], 60: [48, 60] };
 const SPECIAL = /детск|деца|малолетни|до 18 години|Јуниор|ИНВЕСТИЦИСКИ ПАР|Инвестициски|vibe/i;
 export const salaryOnly = (d: Deposit) => /плата\/пензија/i.test(d.additionalData ?? '');
-export const matchDeposits = (deposits: Deposit[], n: { cur: string; amount: number; months: number; salary: boolean }) => {
+export const matchDeposits = (deposits: Deposit[], n: { cur: string; amount: number; months: number; salary: boolean }, limit = 3) => {
   const [lo, hi] = SAVE_TERMS[n.months];
   // For deposits, maxAmount is really the minimum.
   const fit = deposits.filter((d) => d.currencyDescription === n.cur && !d.isSightDeposit && d.deadlineMonths >= lo && d.deadlineMonths <= hi && d.maxAmount <= n.amount && (n.salary || !salaryOnly(d)) && !SPECIAL.test(`${d.additionalData} ${d.urlDeposit}`) && !isExpired(d.additionalData));
-  return onePerBank(fit.sort((a, b) => b.nominalInterestRate - a.nominalInterestRate || a.deadlineMonths - b.deadlineMonths)).slice(0, 3);
+  return onePerBank(fit.sort((a, b) => b.nominalInterestRate - a.nominalInterestRate || a.deadlineMonths - b.deadlineMonths)).slice(0, limit);
 };
