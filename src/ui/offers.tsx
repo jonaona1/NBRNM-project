@@ -1,13 +1,10 @@
 import { useMemo, useState } from 'react';
-import { FlatList, Modal, Pressable, ScrollView, View } from 'react-native';
-import { Text } from './text';
+import { FlatList, Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CUR, day, Deposit, Loan, money, pct, shortBank, useData } from '../lib/data';
 import { isExpired } from '../lib/match';
-import { loanLevel, typicalSvt } from '../lib/level';
 import { useI18n } from '../lib/i18n';
 import { byTotalCost, needsDeposit, readTerms } from '../lib/terms';
-import { LevelTag } from './Level';
 import { Badge, Button, C, Card, Chip, H, Icon, P, Tag } from './kit';
 
 export const DataBar = () => {
@@ -22,7 +19,7 @@ export const DataBar = () => {
 };
 
 export const LoanCard = ({ loan, onPress }: { loan: Loan; onPress: () => void }) => {
-  const { t, v } = useI18n(); const { loans } = useData(); const terms = readTerms(loan); const typical = useMemo(() => typicalSvt(loans, loan), [loans, loan]);
+  const { t, v } = useI18n(); const terms = readTerms(loan);
   return (
     <Card onPress={onPress}>
       <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
@@ -31,7 +28,6 @@ export const LoanCard = ({ loan, onPress }: { loan: Loan; onPress: () => void })
         <View style={{ alignItems: 'flex-end' }}><Text style={{ fontSize: 23, fontWeight: '800', color: C.deep }}>{pct(loan.totalCostRate)}</Text><P style={{ fontSize: 13 }}>{t('byCost')}</P></View>
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-        {typical && !needsDeposit(loan) ? <LevelTag kind="loan" level={loanLevel(loan.totalCostRate, typical)} /> : null}
         <Tag label={`${t('byRate')} ${pct(loan.nominalInterestRate)}`} />
         <Tag label={`${t('upTo')} ${money(loan.maxAmount, loan.currencyDescription)}`} />
         <Tag label={`${t('upTo')} ${loan.deadlineMonths} ${t('mo')}`} />
@@ -61,22 +57,74 @@ const uniq = (a: string[]) => [...new Set(a)];
 /** Shared list screen body: quick currency chips, filter sheet, sorting. */
 export function OfferList<T extends Loan | Deposit>({ items, kind, render, id }: { items: T[]; kind: 'loan' | 'deposit'; render: (x: T) => any; id: (x: T) => number }) {
   const { t, v } = useI18n(); const inset = useSafeAreaInsets();
+  const {
+  loanDeadlines,
+  depositDeadlines,
+  incomeTypes
+} = useData();
   const [f, setF] = useState<Record<string, string>>({ cur: 'МКД' });
   const [sort, setSort] = useState('cost'); const [open, setOpen] = useState(false);
   const groups = useMemo<Group[]>(() => {
     const opt = (get: (x: any) => string) => uniq(items.map(get)).map((x) => ({ value: x, label: CUR[x] ?? v(shortBank(x)) }));
-    const months = kind === 'loan' ? [12, 36, 60, 84, 120, 240, 360] : uniq(items.map((x) => String(x.deadlineMonths))).map(Number).filter((m) => [1, 3, 6, 12, 13, 24, 25, 36, 60].includes(m)).sort((a, b) => a - b);
+    const availableMonths = [
+  ...new Set(items.map(x => x.deadlineMonths))
+].sort((a, b) => a - b);
+
+const months = kind === 'loan'
+  ? (loanDeadlines.length > 0
+      ? loanDeadlines
+      : availableMonths)
+  : (depositDeadlines.length > 0
+      ? depositDeadlines
+      : availableMonths);
     return [
       { key: 'cur', label: t('currency'), options: opt((x) => x.currencyDescription), test: (x, y) => x.currencyDescription === y },
       ...(kind === 'loan' ? [{ key: 'type', label: t('type'), options: opt((x) => x.loanTypeDescription), test: (x: any, y: string) => x.loanTypeDescription === y }] : []),
-      { key: 'months', label: t(kind === 'loan' ? 'minTerm' : 'period'), options: months.map((m) => ({ value: String(m), label: `${m} ${t('mo')}` })), test: (x, y) => (kind === 'loan' ? x.deadlineMonths >= +y : x.deadlineMonths === +y) },
+      { key: 'months', label: kind === 'loan' ? `${t('period')} (${t('atLeast')})` : t('period'), options: months.map((m) => ({ value: String(m), label: m === 0 && kind === 'deposit'
+  ? t('sight')
+  : `${m} ${t('mo')}` })), test: (x, y) => (kind === 'loan' ? x.deadlineMonths >= +y : x.deadlineMonths === +y) },
       { key: 'rate', label: t('rateType'), options: opt((x) => x.interesetRateTypeDescription), test: (x, y) => x.interesetRateTypeDescription === y },
       ...(kind === 'loan' ? [
         { key: 'sec', label: t('secured'), options: [{ value: '1', label: t('yes') }, { value: '0', label: t('no') }], test: (x: any, y: string) => x.isLoanSecured === (y === '1') },
-        { key: 'sal', label: t('salary'), options: [{ value: 'Банката', label: t('thisBank') }, { value: 'Друга банка', label: t('otherBank') }], test: (x: any, y: string) => x.incomeTypeDescription === y }] : []),
-      { key: 'bank', label: t('bank'), options: opt((x) => x.bankDescription), test: (x, y) => x.bankDescription === y },
-    ];
-  }, [items, kind, t, v]);
+       
+      {
+            key: 'sal',
+           label: t('salary'),
+         options: incomeTypes.length > 0
+           ? incomeTypes.map(item => ({
+        value: item.description,
+        label: item.incomeTypeId === 1
+          ? t('yes')
+          : item.incomeTypeId === 2
+            ? t('no')
+            : item.description
+      }))
+    : [
+        { value: 'Банката', label: t('yes') },
+        { value: 'Друга банка', label: t('no') }
+      ],
+  
+    test: (x: any, y: string) =>
+      x.incomeTypeDescription === y
+  }
+] : []),
+{
+  key: 'bank',
+  label: t('bank'),
+  options: opt((x) => x.bankDescription),
+  test: (x, y) => x.bankDescription === y
+},
+];
+}, [
+  items,
+  kind,
+  t,
+  v,
+  loanDeadlines,
+  depositDeadlines,
+  incomeTypes
+]);
+
   const shown = useMemo(() => {
     const rate = (x: any) => x.nominalInterestRate;
     const by: Record<string, (a: any, b: any) => number> = {

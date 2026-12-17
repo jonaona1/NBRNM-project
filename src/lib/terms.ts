@@ -19,7 +19,46 @@ const first = (list: RegExp[], text: string) => list.map((r) => text.match(r)?.[
  */
 export const readTerms = (loan: Loan): Terms & { incomplete: boolean } => {
   const text = loan.additionalData ?? '';
+
   const base = { rate: loan.nominalInterestRate };
+
+
+  // Recognize offers with alternative fixed periods
+  // followed by a published variable rate.
+
+  const options = [...text.matchAll(
+    /(\d+(?:[.,]\d+)?)%\s*(?:фиксна каматна стапка\s*)?за првите\s+(\d+)\s+години/gi
+  )];
+
+  const selectedOption = options.find(
+    option => Math.abs(
+      num(option[1]) - base.rate
+    ) < 0.000001
+  );
+
+  const variableRate = text.match(
+    /за останатиот период\s*\((\d+(?:[.,]\d+)?)%\)/i
+  );
+
+  const minimumRate = text.match(
+    /не пониско од\s*(\d+(?:[.,]\d+)?)%/i
+  );
+
+  if (selectedOption && variableRate) {
+    const laterRate = num(variableRate[1]);
+    const floor = minimumRate
+      ? num(minimumRate[1])
+      : 0;
+
+    return {
+      ...base,
+      fixedMonths: Number(selectedOption[2]) * 12,
+      laterRate: Math.max(laterRate, floor),
+      incomplete: false
+    };
+  }
+
+
   if (loan.interesetRateTypeDescription === 'Варијабилна') return { ...base, incomplete: false };
   const y = first(YEARS, text);
   const r = first(LATER, text);
