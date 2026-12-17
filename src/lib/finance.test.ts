@@ -1,4 +1,5 @@
 import assert from 'node:assert';
+import { compareFinancial } from './comparison';
 import deposits from '../data/deposit.json';
 import loans from '../data/loan.json';
 import { crossover, lead, payment, schedule, summary } from './finance';
@@ -31,3 +32,118 @@ for (const goal of ['personal', 'home', 'car', 'green', 'pension'] as const) { c
 for (const m of [6, 12, 24, 36, 60]) console.log('save', m, matchDeposits(deposits as any[], { cur: 'МКД', amount: 100000, months: m, salary: true }).map((d) => `${d.bankDescription} ${d.deadlineMonths}m ${d.nominalInterestRate}% ${d.additionalData.slice(0, 40)}`));
 console.log('expired', (deposits as any[]).filter((d) => isExpired(d.additionalData)).length, all.filter((d) => isExpired(d.additionalData)).length);
 console.log('All checks passed.', (loans as any[]).filter((x) => readTerms(x).fixedMonths).length, 'loans with a readable rate change,', (loans as any[]).filter((x) => readTerms(x).incomplete).length, 'unclear');
+
+// ==========================================
+// SMART FINANCIAL COMPARISON TESTS
+// ==========================================
+
+// Test 1: Lower interest rate
+const comparison1 = compareFinancial(
+  600000,
+  120,
+  { rate: 4 },
+  { rate: 5 }
+);
+
+assert.equal(comparison1.winner, 'A');
+console.log('PASS: Lower interest rate comparison');
+
+
+// Test 2: Fees can change the cheaper bank
+const comparison2 = compareFinancial(
+  600000,
+  24,
+  { rate: 4, fee: 15000 },
+  { rate: 5, fee: 0 }
+);
+
+assert.equal(comparison2.winner, 'B');
+console.log('PASS: Additional fees comparison');
+
+
+// Test 3: Equal offers
+const comparison3 = compareFinancial(
+  600000,
+  60,
+  { rate: 5 },
+  { rate: 5 }
+);
+
+assert.equal(comparison3.winner, 'equal');
+near(comparison3.difference, 0);
+
+console.log('PASS: Equal bank offers');
+
+
+// Test 4: Zero interest
+const comparison4 = compareFinancial(
+  120000,
+  24,
+  { rate: 0 },
+  { rate: 5 }
+);
+
+near(comparison4.A.monthly, 5000);
+near(comparison4.A.interest, 0);
+near(comparison4.A.total, 120000);
+
+console.log('PASS: Zero interest comparison');
+
+
+// Test 5: Interest and fees separated
+const comparison5 = compareFinancial(
+  600000,
+  120,
+  { rate: 6, fee: 5000 },
+  { rate: 5 }
+);
+
+near(comparison5.A.interest, 199348);
+near(comparison5.A.fee, 5000);
+near(comparison5.A.total, 804348);
+
+console.log('PASS: Interest and fees separation');
+
+
+// Test 6: Short-term comparison
+const shortTerm = compareFinancial(
+  600000,
+  24,
+  { rate: 4, fixedMonths: 24, laterRate: 7 },
+  { rate: 5 }
+);
+
+assert.equal(shortTerm.winner, 'A');
+
+console.log('PASS: Short-term comparison');
+
+
+// Test 7: Long-term comparison
+const longTerm = compareFinancial(
+  600000,
+  120,
+  { rate: 4, fixedMonths: 24, laterRate: 7 },
+  { rate: 5 }
+);
+
+assert.equal(longTerm.winner, 'B');
+
+console.log('PASS: Long-term comparison');
+
+
+// Test 8: Invalid input
+assert.throws(() =>
+  compareFinancial(0, 24, { rate: 4 }, { rate: 5 })
+);
+
+assert.throws(() =>
+  compareFinancial(-1000, 24, { rate: 4 }, { rate: 5 })
+);
+
+assert.throws(() =>
+  compareFinancial(600000, 0, { rate: 4 }, { rate: 5 })
+);
+
+console.log('PASS: Invalid input validation');
+
+console.log('ALL SMART COMPARISON TESTS PASSED');
