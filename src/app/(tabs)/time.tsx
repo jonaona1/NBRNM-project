@@ -1,5 +1,5 @@
 ﻿import { useLocalSearchParams } from 'expo-router';
-import { ReactNode, useEffect, useMemo, useState } from 'react';
+import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { compareFinancial } from '../../lib/comparison';
 import { CUR, Loan, money, pct, shortBank, useData } from '../../lib/data';
@@ -53,7 +53,7 @@ export default function OverTime() {
       try {
         // Winner at several lengths, fees estimated from SVT included
         const winners = new Set([12, 24, 36, 60, 84, 120, 180, 240, max].filter((m) => m <= max).map((m) =>
-          compareFinancial(amt, m, { ...readTerms(A), fee: estimateFee(A, amt, m) }, { ...readTerms(B), fee: estimateFee(B, amt, m) }).winner).filter((w) => w !== 'equal'));
+          compareFinancial(amt, m, { ...readTerms(A), fee: estimateFee(A, amt, A.deadlineMonths) }, { ...readTerms(B), fee: estimateFee(B, amt, B.deadlineMonths) }).winner).filter((w) => w !== 'equal'));
         if (winners.size > 1) return [A.loanId, B.loanId];
       } catch { /* try the next pair */ }
     }
@@ -82,8 +82,10 @@ export default function OverTime() {
   const a = loans.find((l) => l.loanId === ids?.[0]);
   const b = loans.find((l) => l.loanId === ids?.[1]);
   const active = activeFor(type, cur, amount);
-  // A new amount can push a chosen offer out: then choose again
+  // A new amount can push a chosen offer out: then choose again. Not on the first run: the effect above already chose.
+  const firstRun = useRef(true);
   useEffect(() => {
+    if (firstRun.current) { firstRun.current = false; return; }
     if (!loans.length) return;
     if ((a && a.maxAmount < amount) || (b && b.maxAmount < amount) || (!ids && active.length >= 2)) setIds(defaultPair(type, cur, amount));
   }, [amount]);
@@ -111,7 +113,8 @@ export default function OverTime() {
     if (!(amount > 0) || amount > Math.min(a.maxAmount, b.maxAmount)) return { maxMonths, tooBig: true as const };
     let time: ReturnType<typeof compareOverTime> | null = null; let risk: ReturnType<typeof compareRisk> | null = null;
     // Each offer's other costs, estimated from its SVT for every loan length
-    try { time = compareOverTime(amount, maxMonths, termsA, termsB, (m) => ({ A: estimateFee(a, amount, m), B: estimateFee(b, amount, m) })); } catch { time = null; }
+    const fees = { A: estimateFee(a, amount, a.deadlineMonths), B: estimateFee(b, amount, b.deadlineMonths) };
+    try { time = compareOverTime(amount, maxMonths, termsA, termsB, () => fees); } catch { time = null; }
     try { risk = compareRisk(a, b, amount, maxMonths); } catch { risk = null; }
     return { maxMonths, tooBig: false as const, termsA, termsB, time, risk };
   }, [a?.loanId, b?.loanId, amount]);
@@ -193,7 +196,7 @@ export default function OverTime() {
           {[a, b].map((l, i) => (
             <View key={i} style={{ gap: 6 }}>
               <BankPicker bank={l.bankDescription} line={lineFor(l)} color={COLORS[i]} onChange={() => setSlot(i as 0 | 1)} />
-              {amount > 0 && <Label style={{ paddingLeft: 4 }}>{f('feeEstT', { fee: money(Math.round(estimateFee(l, amount, Math.min(a.deadlineMonths, b.deadlineMonths)) / 100) * 100, cur) })}</Label>}
+              {amount > 0 && <Label style={{ paddingLeft: 4 }}>{f('feeEstT', { fee: money(Math.round(estimateFee(l, amount, l.deadlineMonths) / 100) * 100, cur) })}</Label>}
             </View>
           ))}
           <Label>{t('bestNote')}</Label>

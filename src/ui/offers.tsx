@@ -92,7 +92,7 @@ export function SearchScreen({ kind, setKind }: { kind: Kind; setKind: (k: Kind)
     const str = (g: (x: any) => string) => (a: any, b: any) => g(a).localeCompare(g(b), 'mk');
     const num = (g: (x: any) => number) => (a: any, b: any) => g(a) - g(b);
     const l: [string, Key, (a: any, b: any) => number][] = kind === 'loan' ? [
-      ['cost', 'sortCost', (a, b) => byTotalCost(a, b)], ['rate', 'sortRate', num((x) => x.nominalInterestRate)],
+      ['cost', 'sortCost', (a, b) => (dir === 'low' ? byTotalCost(a, b) : a.totalCostRate - b.totalCostRate)], ['rate', 'sortRate', num((x) => x.nominalInterestRate)],
       ['amount', 'maxAmount', num((x) => x.maxAmount)], ['months', 'maxTerm', num((x) => x.deadlineMonths)],
       ['bank', 'institution', str((x) => x.bankDescription)], ['cur', 'currency', str((x) => x.currencyDescription)],
       ['fx', 'fx', num((x) => Number(x.foreignExchangeClause))], ['time', 'sortUpdated', str((x) => x.timestamp)],
@@ -103,7 +103,7 @@ export function SearchScreen({ kind, setKind }: { kind: Kind; setKind: (k: Kind)
       ['time', 'sortUpdated', str((x) => x.timestamp)],
     ];
     return l;
-  }, [kind]);
+  }, [kind, dir]);
   const cmp = (sorts.find((x) => x[0] === sort) ?? sorts[0])[2];
   const shown = useMemo(() => items.filter((x) => filters.every((g) => !f[g.key] || g.test(x, f[g.key]))).sort((a, b) => cmp(a, b) * (dir === 'low' ? 1 : -1)),
     [items, filters, f, cmp, dir]);
