@@ -132,7 +132,7 @@ export default function Comparison() {
         {items.length === 0 ? <Card><Body>{t('loading')}</Body></Card> : !win ? (
           <Card style={{ alignItems: 'center', paddingVertical: 28 }}><H2 style={{ textAlign: 'center' }}>{t('cNone')}</H2><Button label={t('editFilters')} onPress={toSearch} /></Card>
         ) : <>
-          <View accessibilityLiveRegion="polite" style={{ backgroundColor: near ? C.blue500 : BEST, borderRadius: R.lg, padding: 20, gap: 4 }}>
+          <View accessibilityLiveRegion="polite" style={{ backgroundColor: near ? C.navy900 : BEST, borderRadius: R.lg, padding: 20, gap: 4 }}>
             <Text style={{ color: C.white, fontSize: 14, fontWeight: '600' }}>{t(near ? 'cNear' : !byMoney ? 'cLowestSvt' : 'cBest')}</Text>
             <Text style={{ color: C.white, fontSize: 23, lineHeight: 30, fontWeight: '700' }}>{near ? `${name(win)} ${t('and')} ${name(next)}` : name(win)}</Text>
             {reason ? <Text style={{ color: C.white, fontSize: 14, lineHeight: 20 }}>{reason}</Text> : null}
