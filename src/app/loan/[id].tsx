@@ -42,8 +42,7 @@ export default function LoanScreen() {
       </Card>
       <BankText text={x.additionalData} />
       {!bullet && <>
-        <Button label={t('simulateEarly')} onPress={() => router.navigate({ pathname: '/early', params: { loan: String(x.loanId) } })} />
-        <Button label={t('compareTime')} onPress={() => router.navigate({ pathname: '/time', params: { loan: String(x.loanId) } })} />
+        <Button label={t('compareLoan')} onPress={() => router.navigate({ pathname: '/compare', params: { kind: 'loan', loan: String(x.loanId) } })} />
       </>}
       {/^https?:/.test(x.urlLoan ?? '') && <Button secondary arrow="↗" label={t('visit')} onPress={() => Linking.openURL(x.urlLoan)} />}
       {!!URLS[x.bankDescription] && <View style={{ alignItems: 'center' }}><LinkText arrow="↗" label={t('bankSite')} onPress={() => Linking.openURL(URLS[x.bankDescription])} /></View>}

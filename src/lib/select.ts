@@ -35,6 +35,10 @@ export const fitsAmount = (kind: Kind, x: Item, amount: number, cur: string) => 
   return kind === 'loan' ? amount <= limit : amount >= limit;
 };
 
+/** The same money in the other currency, rounded to a tidy number. Other currencies are left as they are. */
+export const convert = (amount: number, from: string, to: string) =>
+  from === 'МКД' && to === 'ЕУР' ? Math.max(100, Math.round(amount / MKD_PER_EUR / 100) * 100) : from === 'ЕУР' && to === 'МКД' ? Math.round((amount * MKD_PER_EUR) / 1000) * 1000 : amount;
+
 /** A usual amount to start with, and three quick choices. */
 export const amountsFor = (kind: Kind, cur: string, type = '') => {
   const mkd = !cur || cur === 'МКД';

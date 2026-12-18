@@ -20,7 +20,7 @@ export default function TabLayout() {
   );
   return (
     <Tabs screenOptions={{ headerShown: false, tabBarStyle: { backgroundColor: C.surface, borderTopWidth: 0, shadowColor: C.navy900, shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: -4 }, elevation: 8, height: 74 + bottom, paddingTop: 2, paddingBottom: bottom + 6 } }}>
-      {tab('index', t('home'), 'home')}{tab('search', t('tabSearch'), 'search')}{tab('early', t('tabEarly'), 'calc')}{tab('time', t('tabTime'), 'trend')}{tab('help', t('tabHelp'), 'help')}
+      {tab('index', t('home'), 'home')}{tab('search', t('tabSearch'), 'search')}{tab('compare', t('tabCompare'), 'bars')}{tab('help', t('tabHelp'), 'help')}
     </Tabs>
   );
 }

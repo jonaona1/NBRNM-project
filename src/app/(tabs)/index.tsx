@@ -29,7 +29,10 @@ export default function Home() {
       <Gradient colors={G.hero} style={{ paddingTop: top + 14, paddingHorizontal: SP.side, paddingBottom: 56, borderBottomLeftRadius: R.lg, borderBottomRightRadius: R.lg, overflow: 'hidden' }}>
         <Image source={require('../../../assets/brand/nbrm-emblem.png')} resizeMode="contain" accessibilityElementsHidden importantForAccessibility="no"
           style={{ position: 'absolute', right: -40, top: top + 40, width: 230, height: 256, opacity: 0.12 }} />
-        <Text style={[ts.label, { color: C.white85 }]}>{t('dataFrom')} {day(newest)}{source === 'saved' ? ` · ${t('saved')}` : ''}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <Text style={[ts.label, { color: C.white85, flex: 1 }]}>{t('dataFrom')} {day(newest)}{source === 'saved' ? ` · ${t('saved')}` : ''}</Text>
+          <View style={{ backgroundColor: C.white, borderRadius: R.pill, paddingHorizontal: 12, paddingVertical: 4 }}><Text style={{ color: C.navy700, fontSize: 13, fontWeight: '700' }}>{t('team')}</Text></View>
+        </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 14 }}>
           <View style={{ flex: 1 }}>
             <Image source={require('../../../assets/brand/nbrm-logo.png')} style={{ width: 170, height: 36 }} resizeMode="contain" accessibilityLabel="Народна банка на Република Северна Македонија" />
@@ -52,8 +55,7 @@ export default function Home() {
 
         <SectionTitle>{t('whatDo')}</SectionTitle>
         {tool('search', t('tabSearch'), 'searchBody', 'goSearch', '/search')}
-        {tool('calc', t('tabEarly'), 'earlyBody', 'goEarly', '/early')}
-        {tool('trend', t('tabTime'), 'timeBody', 'goTime', '/time')}
+        {tool('bars', t('tabCompare'), 'compareBody', 'goCompare', '/compare')}
 
         <SectionTitle>{t('aboutPlatform')}</SectionTitle>
         <Card style={{ paddingVertical: 4, gap: 0 }}>
