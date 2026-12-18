@@ -49,7 +49,7 @@ const ALL = '';
 const uniq = (a: string[]) => [...new Set(a)];
 
 /** Search: Loans/Deposits switch, a card of dropdown filters, then results only after "Search". */
-export function SearchScreen({ kind, setKind }: { kind: Kind; setKind: (k: Kind) => void }) {
+export function SearchScreen({ kind, setKind, preset, onPreset }: { kind: Kind; setKind: (k: Kind) => void; preset?: Record<string, string>; onPreset?: () => void }) {
   const { t, f: fill, v } = useI18n();
   const { loans, deposits, loanDeadlines, depositDeadlines, incomeTypes } = useData();
   const items: Item[] = kind === 'loan' ? loans : deposits;
@@ -61,6 +61,9 @@ export function SearchScreen({ kind, setKind }: { kind: Kind; setKind: (k: Kind)
   const list = useRef<FlatList<Item>>(null);
   // Switching between loans and deposits starts a new search
   useEffect(() => { setF({}); setSearched(false); setSort(kind === 'loan' ? 'cost' : 'rate'); setDir(kind === 'loan' ? 'low' : 'high'); }, [kind]);
+  // Opened from Home with a filter (housing loans, 12-month deposits): show those results at once
+  const presetKey = JSON.stringify(preset ?? {});
+  useEffect(() => { if (preset && Object.keys(preset).length) { setF(preset); setSearched(true); onPreset?.(); } }, [kind, presetKey]);
 
   const filters = useMemo<Filter[]>(() => {
     const all = (opts: Option[]): Option[] => [{ value: ALL, label: t('all') }, ...opts];

@@ -15,7 +15,7 @@ import { Text } from './text';
  */
 export const C = {
   navy900: '#0A1F44', navy800: '#012452', navy700: '#002F6A', navy600: '#063880', blue500: '#1E5BB8',
-  gold: '#D1AC66', goldDark: '#A8843F', ink: '#0F1E3D', bg: '#EEF2F7', surface: '#FFFFFF', muted: '#F4F6FA', line: '#E3E8F0',
+  gold: '#D1AC66', goldDark: '#A8843F', ink: '#0F1E3D', bg: '#E2E8F1', surface: '#FFFFFF', muted: '#F4F6FA', line: '#E3E8F0',
   success: '#157A55', successBg: '#E7F4EE', warn: '#8A5A00', warnBg: '#FBF3E2',
   /** Text on navy */
   white: '#FFFFFF', white85: 'rgba(255,255,255,0.85)',
