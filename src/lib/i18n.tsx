@@ -25,7 +25,7 @@ const S = {
   // Home
   todayTitle: ["Денес на пазарот", "Sot në treg", "Today on the market"],
   cheapHousingT: ["Најевтин станбен кредит: СВТ од {rate}", "Kredia banesore më e lirë: SVT nga {rate}", "Cheapest housing loan: SVT from {rate}"],
-  bestDep12T: ["Најдобар депозит на 12 месеци: до {rate}", "Depozita më e mirë 12 muaj: deri {rate}", "Best 12-month deposit: up to {rate}"],
+  bestDep12T: ["Најдобар депозит на 1 година: до {rate}", "Depozita më e mirë për 1 vit: deri {rate}", "Best 1-year deposit: up to {rate}"],
   countsT: ["{inst} институции · {loans} кредити · {deps} депозити", "{inst} institucione · {loans} kredi · {deps} depozita", "{inst} institutions · {loans} loans · {deps} deposits"],
   updatedT: ["Ажурирано на {date}", "Përditësuar më {date}", "Updated on {date}"],
   wantDo: ["Што сакате да направите?", "Çfarë doni të bëni?", "What do you want to do?"],

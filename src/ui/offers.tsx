@@ -77,7 +77,7 @@ const ALL = ''; // no choice made: everything fits
 const uniq = (a: string[]) => [...new Set(a)];
 
 /** Search: Loans/Deposits switch, filters with the amount, then the offers after "Search". Offers can be chosen for "My list". */
-export function SearchScreen({ kind, setKind, preset, onPreset }: { kind: Kind; setKind: (k: Kind) => void; preset?: Record<string, string>; onPreset?: () => void }) {
+export function SearchScreen({ kind, setKind }: { kind: Kind; setKind: (k: Kind) => void }) {
   const { t, f: fill, v } = useI18n();
   const { loans, deposits, depositDeadlines, incomeTypes } = useData();
   const items: Item[] = kind === 'loan' ? loans : deposits;
@@ -100,9 +100,6 @@ export function SearchScreen({ kind, setKind, preset, onPreset }: { kind: Kind; 
   }, [searched]));
   // Switching between loans and deposits starts a new search
   useEffect(() => { setF(startFilters(kind)); setAmount(kind, null); if (kind === 'loan') setYears(null); setSearched(false); setMessage(''); setRemoved(0); setListOpen(false); setSort(kind === 'loan' ? 'cost' : 'rate'); setDir(kind === 'loan' ? 'low' : 'high'); }, [kind]);
-  // Opened from Home with a filter (housing loans, 12-month deposits): show those results at once
-  const presetKey = JSON.stringify(preset ?? {});
-  useEffect(() => { if (preset && Object.keys(preset).length) { setF({ ...startFilters(kind), ...preset }); setSearched(true); onPreset?.(); } }, [kind, presetKey]);
 
   const filters = useMemo<Filter[]>(() => {
     const all = (opts: Option[]): Option[] => [{ value: ALL, label: t('all') }, ...opts];

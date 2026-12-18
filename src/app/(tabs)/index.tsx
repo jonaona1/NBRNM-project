@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CUR, day, pct, shortBank, useData } from '../../lib/data';
 import { Lang, useI18n } from '../../lib/i18n';
 import { isExpired } from '../../lib/match';
+import { periodOf } from '../../lib/select';
 import { isBullet, needsDeposit } from '../../lib/terms';
 import { Accordion, Body, C, Card, G, Gradient, H2, Icon, IconBox, IconName, OptionRow, R, SectionTitle, Sheet, SP, ts } from '../../ui/kit';
 import { Text } from '../../ui/text';
@@ -28,7 +29,8 @@ export default function Home() {
     return {
       newest,
       housing: minBy(loanOk.filter((l) => l.loanTypeDescription === 'Станбени'), (l) => l.totalCostRate),
-      dep12: maxBy(depOk.filter((d) => d.deadlineMonths === 12), (d) => d.nominalInterestRate),
+      // Same rule as Search: banks call a 1-year deposit 12 or 13 months
+      dep12: maxBy(depOk.filter((d) => periodOf(d.deadlineMonths) === 12), (d) => d.nominalInterestRate),
       loanLow: minBy(loanOk, (l) => l.totalCostRate),
       depHigh: maxBy(depOk, (d) => d.nominalInterestRate),
       institutions: new Set([...loans, ...deposits].map((x) => x.bankDescription)).size,
@@ -73,8 +75,9 @@ export default function Home() {
     </Card>
   );
 
-  const searchLoans = (params: Record<string, string> = {}) => router.navigate({ pathname: '/search', params: { kind: 'loan', ...params } });
-  const searchDeposits = (params: Record<string, string> = {}) => router.navigate({ pathname: '/search', params: { kind: 'deposit', ...params } });
+  // Search opens on housing loans in EUR and 1-year deposits in MKD by itself (Jona's start filters)
+  const searchLoans = () => router.navigate({ pathname: '/search', params: { kind: 'loan' } });
+  const searchDeposits = () => router.navigate({ pathname: '/search', params: { kind: 'deposit' } });
   const { housing, dep12, loanLow, depHigh } = live;
 
   return (
@@ -105,10 +108,10 @@ export default function Home() {
             <Text style={{ color: C.gold, fontSize: 13, fontWeight: '700', letterSpacing: 1, textTransform: 'uppercase' }}>{t('todayTitle')}</Text>
           </View>
           {housing && marketRow(f('cheapHousingT', { rate: pct(housing.totalCostRate) }), pct(housing.totalCostRate),
-            `${shortBank(housing.bankDescription)} · ${CUR[housing.currencyDescription] ?? housing.currencyDescription}`, () => searchLoans({ type: 'Станбени', cur: housing.currencyDescription }))}
+            `${shortBank(housing.bankDescription)} · ${CUR[housing.currencyDescription] ?? housing.currencyDescription}`, () => searchLoans())}
           {housing && dep12 && <View style={{ height: 1, backgroundColor: 'rgba(255,255,255,0.15)' }} />}
           {dep12 && marketRow(f('bestDep12T', { rate: pct(dep12.nominalInterestRate) }), pct(dep12.nominalInterestRate),
-            `${shortBank(dep12.bankDescription)} · ${CUR[dep12.currencyDescription] ?? dep12.currencyDescription}`, () => searchDeposits({ per: '12', cur: dep12.currencyDescription }))}
+            `${shortBank(dep12.bankDescription)} · ${CUR[dep12.currencyDescription] ?? dep12.currencyDescription} · ${dep12.deadlineMonths} ${t('mo')}`, () => searchDeposits())}
           <View style={{ borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.15)', paddingTop: 12, marginTop: 2, gap: 4 }}>
             <Text style={{ color: C.white, fontSize: 13, fontWeight: '600' }}>{f('countsT', { inst: live.institutions, loans: loans.length, deps: deposits.length })}</Text>
             <Text style={{ color: C.white, fontSize: 13 }}>{f('updatedT', { date })}{source === 'saved' ? ` · ${t('saved')}` : ''}</Text>
