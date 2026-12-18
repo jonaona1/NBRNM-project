@@ -2,7 +2,24 @@
 
 A mobile app for Android and iPhone. It shows the official loan and deposit offers from [sporedi.nbrm.mk](https://sporedi.nbrm.mk/) and tells people **which offer is best for them, in money, and why**.
 
-Made by **Team 11** (Jona Imeri, Esra Latifi, Sanie Adili) for the National Bank of North Macedonia hackathon, December 2026.
+Made by **Team 11** (Jona Imeri, Esra Latifi, Sanie Adili) for the National Bank of North Macedonia hackathon, December 2026.'
+
+## Try the application
+
+Sporedi is available for both Android and iOS, using a single React Native codebase.
+
+| Platform | Access |
+|---|---|
+| Android | [Download Android APK](https://expo.dev/artifacts/eas/p9hwFOzxrX5qLzQvIa4wlZzQzpi9eLFRpF37Oci9LBs.apk) |
+| iOS | [Launch iOS Simulator](https://appetize.io/app/b_z7pmti2mvkhpcyhjfohjawhfru) |
+
+- **Android:** Download and install the standalone application directly on an Android device.
+- **iOS:** Test the application directly in a web browser without installing additional software.
+
+Both versions were built using Expo EAS Build. The iOS simulator build was successfully tested through Appetize.
+
+No Expo Go installation or Expo account is required for either demo.
+
 
 | Search | Compare | Repay earlier |
 |---|---|---|
