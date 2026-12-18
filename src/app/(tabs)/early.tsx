@@ -187,7 +187,7 @@ export default function EarlyRepayment() {
                   const on = l.loanId === loan?.loanId;
                   return (
                     <Pressable key={l.loanId} onPress={() => { router.setParams({ loan: String(l.loanId) }); setPicking(false); }} accessibilityRole="button" accessibilityState={{ selected: on }}
-                      style={({ pressed }) => [{ backgroundColor: C.muted, borderRadius: R.md, padding: 12, gap: 6, borderWidth: 1.5, borderColor: on ? C.navy700 : 'transparent' }, pressed && { opacity: 0.85 }]}>
+                      style={({ pressed }) => [{ backgroundColor: C.muted, borderRadius: R.md, padding: 12, gap: 6, borderWidth: 1.5, borderColor: on ? C.gold : 'transparent' }, pressed && { opacity: 0.85 }]}>
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                         <Text style={{ color: C.navy700, fontSize: 18, fontWeight: '700' }}>{pct(l.nominalInterestRate)}</Text>
                         <View style={{ backgroundColor: C.surface, borderRadius: R.pill, paddingHorizontal: 10, paddingVertical: 3 }}><Text style={{ color: C.navy700, fontSize: 12, fontWeight: '600' }}>{v(l.interesetRateTypeDescription)}</Text></View>

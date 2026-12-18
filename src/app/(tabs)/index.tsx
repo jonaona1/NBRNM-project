@@ -7,7 +7,7 @@ import { Lang, useI18n } from '../../lib/i18n';
 import { isExpired } from '../../lib/match';
 import { periodOf } from '../../lib/select';
 import { isBullet, needsDeposit } from '../../lib/terms';
-import { Accordion, Body, C, Card, G, Gradient, H2, Icon, IconBox, IconName, OptionRow, R, SectionTitle, Sheet, SP, ts } from '../../ui/kit';
+import { Accordion, Body, C, Card, G, Gradient, H2, IconBox, IconName, KeyPill, OptionRow, R, SectionTitle, Sheet, SP, ts } from '../../ui/kit';
 import { Text } from '../../ui/text';
 
 const LANGS: [Lang, string, string][] = [['mk', 'MK', 'Македонски'], ['sq', 'SQ', 'Shqip'], ['en', 'EN', 'English']];
@@ -40,40 +40,44 @@ export default function Home() {
   }, [loans, deposits]);
   const date = day(live.newest);
 
-  // One line of the "Today on the market" panel: the text with the rate in gold, bank and currency under it
-  const marketRow = (text: string, rate: string, who: string, onPress: () => void) => {
-    const [before, after] = text.split(rate);
-    return (
-      <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, minHeight: 56 }, pressed && { opacity: 0.8 }]}>
-        <View style={{ flex: 1, gap: 2 }}>
-          <Text style={{ color: C.white, fontSize: 15, lineHeight: 21, fontWeight: '600' }}>
-            {before}<Text style={{ color: C.gold, fontWeight: '700' }}>{rate}</Text>{after}
-          </Text>
+  // One line of the "Today on the market" panel: the text, the number in a translucent pill like the nbrm.mk currency chips, gold arrow
+  const marketRow = (text: string, rate: string, unit: string, who: string, onPress: () => void) => (
+    <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, minHeight: 56 }, pressed && { opacity: 0.8 }]}>
+      <View style={{ flex: 1, gap: 8 }}>
+        <Text style={{ color: C.white, fontSize: 15, lineHeight: 21, fontWeight: '600' }}>{text.split(rate)[0].trim()}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+          <KeyPill value={rate} unit={unit} />
           <Text style={{ color: C.white, fontSize: 13, lineHeight: 18 }}>{who}</Text>
         </View>
-        <Icon name="next" color={C.gold} size={20} />
+      </View>
+      <Text style={{ color: C.goldArrow, fontSize: 20, fontWeight: '700' }}>→</Text>
+    </Pressable>
+  );
+
+  // An entry card in the nbrm.mk topic card style: loan = navy gradient with a thin gold rim (main card), save = gold gradient
+  const choice = (icon: IconName, title: string, sub: string, word: string, rate: string, unit: string, onPress: () => void, main = false) => {
+    const ink = main ? C.white : C.ink;
+    return (
+      <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [{ borderRadius: R.lg }, pressed && { opacity: 0.9 }]}>
+        <Gradient colors={main ? G.cardNavy : G.gold} start={{ x: 1, y: 0 }} end={{ x: 0, y: 1 }}
+          style={{ borderRadius: R.lg, padding: 20, gap: 12, borderWidth: main ? 1.5 : 0, borderColor: C.gold }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <IconBox name={icon} />
+            <Text style={{ flex: 1, color: ink, fontSize: 18, lineHeight: 22, fontWeight: '600' }}>{title}</Text>
+            <Text style={{ color: main ? C.goldArrow : C.navy900, fontSize: 20, fontWeight: '700' }}>→</Text>
+          </View>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 12 }}>
+            <Text style={{ flex: 1, color: ink, fontSize: 14, lineHeight: 20 }}>{sub}</Text>
+            <View style={{ alignItems: 'flex-end' }}>
+              <Text style={{ color: ink, fontSize: 12, fontWeight: '600' }}>{word}</Text>
+              <Text style={{ color: ink, fontSize: 28, lineHeight: 32, fontWeight: '700' }}>{rate}</Text>
+              <Text style={{ color: ink, fontSize: 11, fontWeight: '700' }}>{unit}</Text>
+            </View>
+          </View>
+        </Gradient>
       </Pressable>
     );
   };
-
-  // A big choice card: icon, title and subtitle, the live number on the right, arrow
-  const choice = (icon: IconName, title: string, sub: string, word: string, rate: string, unit: string, onPress: () => void) => (
-    <Card onPress={onPress} style={{ gap: 10, paddingVertical: 18 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <IconBox name={icon} />
-        <H2 style={{ flex: 1, fontSize: 18 }}>{title}</H2>
-        <Icon name="next" size={20} />
-      </View>
-      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 12 }}>
-        <Text style={{ flex: 1, color: C.ink, fontSize: 14, lineHeight: 20 }}>{sub}</Text>
-        <View style={{ alignItems: 'flex-end' }}>
-          <Text style={{ color: C.navy700, fontSize: 12, fontWeight: '600' }}>{word}</Text>
-          <Text style={{ color: C.navy700, fontSize: 26, lineHeight: 30, fontWeight: '700' }}>{rate}</Text>
-          <Text style={{ color: C.goldDark, fontSize: 11, fontWeight: '700' }}>{unit}</Text>
-        </View>
-      </View>
-    </Card>
-  );
 
   // Search opens on housing loans in EUR and 1-year deposits in MKD by itself (Jona's start filters)
   const searchLoans = () => router.navigate({ pathname: '/search', params: { kind: 'loan' } });
@@ -102,26 +106,26 @@ export default function Home() {
 
       <View style={{ paddingHorizontal: SP.side, gap: SP.gap, marginTop: SP.gap }}>
         {/* 2 Today on the market, like the exchange rate panel on nbrm.mk */}
-        <View style={{ backgroundColor: C.navy800, borderRadius: R.lg, paddingHorizontal: 18, paddingTop: 16, paddingBottom: 14 }}>
+        <Gradient colors={G.panel} start={{ x: 0.4, y: 0 }} end={{ x: 0.6, y: 1 }} style={{ borderRadius: R.lg, paddingHorizontal: 18, paddingTop: 16, paddingBottom: 14 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 4 }}>
             <View style={{ width: 4, height: 16, borderRadius: 2, backgroundColor: C.gold }} />
             <Text style={{ color: C.gold, fontSize: 13, fontWeight: '700', letterSpacing: 1, textTransform: 'uppercase' }}>{t('todayTitle')}</Text>
           </View>
-          {housing && marketRow(f('cheapHousingT', { rate: pct(housing.totalCostRate) }), pct(housing.totalCostRate),
+          {housing && marketRow(f('cheapHousingT', { rate: pct(housing.totalCostRate) }), pct(housing.totalCostRate), t('svtShort'),
             `${shortBank(housing.bankDescription)} · ${CUR[housing.currencyDescription] ?? housing.currencyDescription}`, () => searchLoans())}
-          {housing && dep12 && <View style={{ height: 1, backgroundColor: 'rgba(255,255,255,0.15)' }} />}
-          {dep12 && marketRow(f('bestDep12T', { rate: pct(dep12.nominalInterestRate) }), pct(dep12.nominalInterestRate),
+          {housing && dep12 && <View style={{ height: 1, backgroundColor: C.divider }} />}
+          {dep12 && marketRow(f('bestDep12T', { rate: pct(dep12.nominalInterestRate) }), pct(dep12.nominalInterestRate), '',
             `${shortBank(dep12.bankDescription)} · ${CUR[dep12.currencyDescription] ?? dep12.currencyDescription} · ${dep12.deadlineMonths} ${t('mo')}`, () => searchDeposits())}
-          <View style={{ borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.15)', paddingTop: 12, marginTop: 2, gap: 4 }}>
+          <View style={{ borderTopWidth: 1, borderTopColor: C.divider, paddingTop: 12, marginTop: 2, gap: 4 }}>
             <Text style={{ color: C.white, fontSize: 13, fontWeight: '600' }}>{f('countsT', { inst: live.institutions, loans: loans.length, deps: deposits.length })}</Text>
             <Text style={{ color: C.white, fontSize: 13 }}>{f('updatedT', { date })}{source === 'saved' ? ` · ${t('saved')}` : ''}</Text>
           </View>
-        </View>
+        </Gradient>
 
         {/* 3 What do you want to do: two full-width cards */}
         <SectionTitle>{t('wantDo')}</SectionTitle>
         {choice('loan', t('wantLoan'), f('wantLoanSub', { loans: loans.length, banks: live.banks, sav: live.savings }),
-          t('fromWord'), loanLow ? pct(loanLow.totalCostRate) : '', t('svtShort'), () => searchLoans())}
+          t('fromWord'), loanLow ? pct(loanLow.totalCostRate) : '', t('svtShort'), () => searchLoans(), true)}
         {choice('deposit', t('wantSave'), f('wantSaveSub', { deps: deposits.length }),
           t('upToWord'), depHigh ? pct(depHigh.nominalInterestRate) : '', t('rateWord'), () => searchDeposits())}
 
@@ -147,23 +151,24 @@ export default function Home() {
           ))}
         </Card>
 
-        {/* 6 Help */}
-        <Card onPress={() => router.navigate('/help')} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <IconBox name="help" />
-          <View style={{ flex: 1, gap: 4 }}>
+        {/* 6 Help: the beige box with a gold arrow, like "Changes in the key interest rate" */}
+        <Pressable onPress={() => router.navigate('/help')} accessibilityRole="button" style={({ pressed }) => [{ borderRadius: R.lg, backgroundColor: C.surface }, pressed && { opacity: 0.9 }]}>
+          <View style={{ padding: 16, gap: 8 }}>
             <H2>{t('needHelp')}</H2>
-            <Text style={{ color: C.ink, fontSize: 14, lineHeight: 20 }}>{t('needHelpText')}</Text>
+            <Gradient colors={G.beige} start={{ x: 0, y: 1 }} end={{ x: 1, y: 0 }} style={{ borderRadius: R.sm, padding: 12, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <Text style={{ flex: 1, color: C.ink, fontSize: 15, lineHeight: 20, fontWeight: '600' }}>{t('needHelpText')}</Text>
+              <Text style={{ color: C.goldArrow, fontSize: 20, fontWeight: '700' }}>→</Text>
+            </Gradient>
           </View>
-          <Icon name="next" size={20} />
-        </Card>
+        </Pressable>
 
         {/* 7 Footer */}
-        <View style={{ backgroundColor: C.navy800, borderRadius: R.lg, padding: 20, gap: 10 }}>
+        <Gradient colors={G.panel} start={{ x: 0.4, y: 0 }} end={{ x: 0.6, y: 1 }} style={{ borderRadius: R.lg, padding: 20, gap: 10 }}>
           <Image source={require('../../../assets/brand/nbrm-logo.png')} style={{ width: 130, height: 28 }} resizeMode="contain" accessibilityLabel="НБРСМ" />
           <Text style={[ts.body, { color: C.white }]}>{t('footerSource')}</Text>
           <Text style={[ts.label, { color: C.white }]}>{f('updatedT', { date })}</Text>
           <Text style={[ts.label, { color: C.white }]}>{t('footerEstimate')}</Text>
-        </View>
+        </Gradient>
       </View>
 
       <Sheet visible={langOpen} onClose={() => setLangOpen(false)} title={t('language')}>

@@ -14,28 +14,47 @@ import { Text } from './text';
  * Rule: no grey text anywhere. Less important text is smaller, never lighter.
  */
 export const C = {
-  navy900: '#0A1F44', navy800: '#012452', navy700: '#002F6A', navy600: '#063880', blue500: '#1E5BB8',
-  gold: '#D1AC66', goldDark: '#A8843F', ink: '#0F1E3D', bg: '#E2E8F1', surface: '#FFFFFF', muted: '#F4F6FA', line: '#E3E8F0',
+  // Navy, from nbrm.mk: headings rgb(1,36,82), panels rgb(0,47,106), the "Go to the portal" pill rgb(4,56,123)
+  navy900: '#012452', navy800: '#012452', navy700: '#002F6A', navy600: '#04387B', blue500: '#1E6EDF',
+  // Gold: the site's gold hairline rgb(209,172,102) and its arrows and check marks rgb(206,185,50)
+  gold: '#D1AC66', goldArrow: '#CEB932', goldDark: '#AD9D68',
+  // Body text rgb(26,35,66). Page: the site's panel background (white under 17% of rgb(48,84,137))
+  ink: '#1A2342', bg: '#DCE2EB', surface: '#FFFFFF', muted: '#EBEFF5',
+  // Thin lines and tile borders: the nbrm.mk gold hairline rgb(209,172,102), as in version C
+  line: '#D1AC66',
   success: '#157A55', successBg: '#E7F4EE', warn: '#8A5A00', warnBg: '#FBF3E2',
   /** Text on navy */
-  white: '#FFFFFF', white85: 'rgba(255,255,255,0.85)',
+  white: '#FFFFFF', white85: '#FFFFFF',
+  /** Translucent pill on navy panels (Exchange rates chips): white at 8% */
+  pill: 'rgba(255,255,255,0.08)', divider: 'rgba(255,255,255,0.24)',
 };
 export const G = {
-  hero: [C.navy900, C.navy600] as const,
-  blue: ['#0B3A82', '#2F6FD6'] as const,
-  gold: ['#CDB57A', '#E8DDB8'] as const,
+  // Exchange rates panel: radial rgb(17,82,175) to rgb(0,47,106)
+  hero: ['#1152AF', '#002F6A'] as const,
+  panel: ['#1152AF', '#002F6A'] as const,
+  // The five topic cards, in the site's order: navy, blue, light blue, gold, light gold
+  cardNavy: ['#3E69AA', '#002F6A'] as const,
+  blue: ['#5DA0FF', '#1552A9'] as const,
+  cardLightBlue: ['#EDF4FF', '#91B3E6'] as const,
+  gold: ['#E3DBAD', '#AD9D68'] as const,
+  cardGoldLight: ['#C0B89B', '#EEEADE'] as const,
+  // "Changes in the key interest rate" box: rgba(230,230,218) from 80% to 20% on white
+  beige: ['#EBEBE1', '#FAFAF8'] as const,
 };
-export const F = { display: 26, h1: 22, h2: 17, body: 15, label: 13, number: 28 } as const;
-export const R = { sm: 10, md: 16, lg: 22, pill: 999 } as const;
+// Sizes from nbrm.mk: h2 22.4/26.9 600, card title 16/19.5 600, body 16/24, small 14/20.3, chip 16 700
+export const F = { display: 26, h1: 22, h2: 16, body: 16, label: 14, number: 28 } as const;
+// Radius from nbrm.mk: panels and cards 12, the beige box 6, big containers 20, pills 9999
+export const R = { sm: 6, md: 12, lg: 12, xl: 20, pill: 999 } as const;
 export const SP = { side: 20, gap: 16 } as const;
-export const shadow: ViewStyle = { shadowColor: C.navy900, shadowOpacity: 0.06, shadowRadius: 16, shadowOffset: { width: 0, height: 4 }, elevation: 2 };
+// nbrm.mk cards have no shadow: white on the blue-grey page is enough
+export const shadow: ViewStyle = {};
 
 export const ts = StyleSheet.create({
   display: { color: C.white, fontSize: F.display, lineHeight: 32, fontWeight: '700', letterSpacing: 0.3, textTransform: 'uppercase' },
-  h1: { color: C.ink, fontSize: F.h1, lineHeight: 29, fontWeight: '600' },
-  h2: { color: C.ink, fontSize: F.h2, lineHeight: 23, fontWeight: '600' },
-  body: { color: C.ink, fontSize: F.body, lineHeight: 22 },
-  label: { color: C.navy700, fontSize: F.label, lineHeight: 18, fontWeight: '500' },
+  h1: { color: C.navy900, fontSize: F.h1, lineHeight: 27, fontWeight: '600' },
+  h2: { color: C.navy900, fontSize: F.h2, lineHeight: 20, fontWeight: '600' },
+  body: { color: C.ink, fontSize: F.body, lineHeight: 24 },
+  label: { color: C.navy900, fontSize: F.label, lineHeight: 20, fontWeight: '500' },
   number: { color: C.navy700, fontSize: F.number, lineHeight: 34, fontWeight: '700' },
 });
 
@@ -60,8 +79,8 @@ export const Icon = ({ name, color = C.navy700, size = 24 }: { name: IconName; c
 );
 
 /** A diagonal gradient block. */
-export const Gradient = ({ colors, style, children }: { colors: readonly [string, string, ...string[]]; style?: ViewStyle | ViewStyle[]; children?: ReactNode }) => (
-  <LinearGradient colors={colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={style}>{children}</LinearGradient>
+export const Gradient = ({ colors, style, children, start = { x: 0, y: 0 }, end = { x: 1, y: 1 } }: { colors: readonly [string, string, ...string[]]; style?: ViewStyle | ViewStyle[]; children?: ReactNode; start?: { x: number; y: number }; end?: { x: number; y: number } }) => (
+  <LinearGradient colors={colors} start={start} end={end} style={style}>{children}</LinearGradient>
 );
 
 /** Navy block on top of every screen: back button, title, one line under it. */
@@ -119,7 +138,7 @@ export const TwoWeightTitle = ({ first, second, color = C.ink, size = F.h1 }: { 
 /** White circle with a gold arrow, the nbrm.mk "open" button. */
 export const ArrowCircle = ({ size = 36 }: { size?: number }) => (
   <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: C.white, alignItems: 'center', justifyContent: 'center' }}>
-    <Text style={{ color: C.goldDark, fontSize: 18, fontWeight: '700' }}>{'↗'}</Text>
+    <Text style={{ color: C.goldArrow, fontSize: 18, fontWeight: '700' }}>{'↗'}</Text>
   </View>
 );
 
@@ -137,18 +156,24 @@ export const GradientCard = ({ colors, first, second, text, onPress, dark }: { c
   );
 };
 
-/** Pill button. primary = navy with a gold arrow, secondary = white with a navy outline. */
-export const Button = ({ label, onPress, secondary, arrow = '→', small }: { label: string; onPress: () => void; secondary?: boolean; arrow?: '→' | '↗' | null; small?: boolean }) => (
-  <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [s.btn, small && { minHeight: 44, paddingHorizontal: 18 }, secondary && s.btn2, pressed && { opacity: 0.85 }]}>
-    <Text style={{ color: secondary ? C.navy700 : C.white, fontSize: F.body, fontWeight: '600', textAlign: 'center', flexShrink: 1 }}>{label}</Text>
-    {arrow && <Text style={{ color: secondary ? C.goldDark : C.gold, fontSize: F.body, fontWeight: '700' }}>{arrow}</Text>}
-  </Pressable>
-);
+/** Primary: the nbrm.mk navy pill ("Go to the portal") with a thin gold rim and a gold arrow. Secondary: the beige box with a gold arrow. */
+export const Button = ({ label, onPress, secondary, arrow = '→', small }: { label: string; onPress: () => void; secondary?: boolean; arrow?: '→' | '↗' | null; small?: boolean }) => {
+  const text = <Text style={{ color: secondary ? C.ink : C.muted, fontSize: F.body, lineHeight: 19, fontWeight: '600', textAlign: secondary ? 'left' : 'center', flexShrink: 1 }}>{label}</Text>;
+  const arr = arrow && <Text style={{ color: C.goldArrow, fontSize: 18, fontWeight: '700' }}>{arrow}</Text>;
+  if (secondary) return (
+    <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [{ borderRadius: R.sm }, pressed && { opacity: 0.85 }]}>
+      <Gradient colors={G.beige} start={{ x: 0, y: 1 }} end={{ x: 1, y: 0 }} style={small ? [s.btnBeige, { minHeight: 44 }] : s.btnBeige}>{text}{arr}</Gradient>
+    </Pressable>
+  );
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [s.btn, small && { minHeight: 44, paddingHorizontal: 18 }, pressed && { opacity: 0.85 }]}>{text}{arr}</Pressable>
+  );
+};
 
 /** Blue underlined link. */
 export const LinkText = ({ label, onPress, arrow = '→' }: { label: string; onPress: () => void; arrow?: string | null }) => (
   <Pressable onPress={onPress} accessibilityRole="link" hitSlop={10} style={{ alignSelf: 'flex-start', minHeight: 32, justifyContent: 'center' }}>
-    <Text style={{ color: C.blue500, fontSize: F.label, fontWeight: '600', textDecorationLine: 'underline' }}>{label}{arrow ? ` ${arrow}` : ''}</Text>
+    <Text style={{ color: C.blue500, fontSize: 15, lineHeight: 22, fontWeight: '600', textDecorationLine: 'underline' }}>{label}{arrow ? ` ${arrow}` : ''}</Text>
   </Pressable>
 );
 /** Opens the Help tab at one item. */
@@ -194,7 +219,7 @@ export const OptionRow = ({ label, hint, on, onPress, last, left }: { label: str
       <Text style={[ts.body, { fontWeight: on ? '700' : '500' }]}>{label}</Text>
       {hint ? <Text style={[ts.label, { color: C.ink, fontWeight: '400' }]}>{hint}</Text> : null}
     </View>
-    <View style={[s.radio, on && { backgroundColor: C.navy700, borderColor: C.navy700 }]}>{on && <Icon name="check" size={16} color={C.white} />}</View>
+    <View style={[s.radio, on && { backgroundColor: C.navy700, borderColor: C.gold }]}>{on && <Icon name="check" size={16} color={C.goldArrow} />}</View>
   </Pressable>
 );
 
@@ -224,7 +249,7 @@ export function Segment<K extends string>({ options, value, onChange }: { option
       const on = k === value;
       return (
         <Pressable key={k} onPress={() => onChange(k)} accessibilityRole="tab" accessibilityState={{ selected: on }}
-          style={[{ flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: R.pill, paddingHorizontal: 8 }, on && { backgroundColor: C.surface, ...shadow, elevation: 3, shadowOpacity: 0.12 }]}>
+          style={[{ flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: R.pill, paddingHorizontal: 8 }, on && { backgroundColor: C.surface, borderWidth: 1.5, borderColor: C.gold }]}>
           <Text style={{ color: C.navy700, fontSize: F.label, fontWeight: on ? '700' : '500', textAlign: 'center' }}>{label}</Text>
         </Pressable>
       );
@@ -354,6 +379,13 @@ export function NumberField({ label, name, value, onChange, suffix, decimals }: 
     </View>
   );
 }
+/** A key number on a navy panel, in the translucent pill of the nbrm.mk Exchange rates chips. */
+export const KeyPill = ({ value, unit }: { value: string; unit?: string }) => (
+  <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6, alignSelf: 'flex-start', backgroundColor: C.pill, borderRadius: R.pill, paddingHorizontal: 14, paddingVertical: 8 }}>
+    <Text style={{ color: C.white, fontSize: 20, lineHeight: 24, fontWeight: '700' }}>{value}</Text>
+    {unit ? <Text style={{ color: C.white, fontSize: 14, fontWeight: '400' }}>{unit}</Text> : null}
+  </View>
+);
 /** Slider colours. */
 export const sliderStyle = { minimumTrackTintColor: C.navy700, maximumTrackTintColor: C.line, thumbTintColor: C.navy700, step: 1, style: { height: 44 } } as const;
 
@@ -361,16 +393,16 @@ const s = StyleSheet.create({
   card: { backgroundColor: C.surface, borderRadius: R.lg, padding: 20, gap: 12, ...shadow },
   backBtn: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44, marginLeft: -6, paddingRight: 12 },
   closeBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: C.muted, alignItems: 'center', justifyContent: 'center' },
-  btn: { backgroundColor: C.navy700, borderRadius: R.pill, minHeight: 50, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, paddingHorizontal: 24, paddingVertical: 12 },
-  btn2: { backgroundColor: C.surface, borderWidth: 1.5, borderColor: C.navy700 },
+  btn: { backgroundColor: C.navy600, borderRadius: R.pill, borderWidth: 2, borderColor: C.gold, minHeight: 50, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, paddingHorizontal: 24, paddingVertical: 12 },
+  btnBeige: { borderRadius: R.sm, minHeight: 50, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, paddingHorizontal: 12, paddingVertical: 10 },
   option: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: C.line },
-  radio: { width: 24, height: 24, borderRadius: 12, borderWidth: 1.5, borderColor: C.navy700, alignItems: 'center', justifyContent: 'center' },
+  radio: { width: 24, height: 24, borderRadius: 12, borderWidth: 1.5, borderColor: C.gold, alignItems: 'center', justifyContent: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: C.line },
-  q: { width: 20, height: 20, borderRadius: 10, backgroundColor: C.muted, borderWidth: 1, borderColor: C.navy700, alignItems: 'center', justifyContent: 'center' },
+  q: { width: 20, height: 20, borderRadius: 10, backgroundColor: C.muted, borderWidth: 1, borderColor: C.gold, alignItems: 'center', justifyContent: 'center' },
   badge: { backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', ...shadow },
-  changePill: { backgroundColor: C.surface, borderWidth: 1.5, borderColor: C.navy700, borderRadius: R.pill, paddingHorizontal: 14, minHeight: 40, justifyContent: 'center' },
+  changePill: { backgroundColor: C.surface, borderWidth: 1.5, borderColor: C.gold, borderRadius: R.pill, paddingHorizontal: 14, minHeight: 40, justifyContent: 'center' },
   iconBox: { width: 48, height: 48, borderRadius: R.md, backgroundColor: C.muted, alignItems: 'center', justifyContent: 'center' },
   field: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.muted, borderRadius: R.sm, paddingHorizontal: 14, height: 52, borderWidth: 1.5, borderColor: 'transparent' },
-  focus: { borderColor: C.navy700 },
+  focus: { borderColor: C.gold },
   input: { flex: 1, minWidth: 0, fontSize: F.body, fontFamily: 'Montserrat-SemiBold', color: C.ink, height: 48, outlineStyle: 'none' } as any,
 });

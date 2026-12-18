@@ -15,7 +15,7 @@ const SelectPill = ({ on, onPress, bank }: { on: boolean; onPress: () => void; b
   const { t } = useI18n();
   return (
     <Pressable onPress={onPress} hitSlop={6} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={`${t('select')}: ${bank}`}
-      style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 40, minWidth: 112, paddingHorizontal: 16, borderRadius: R.pill, borderWidth: 1.5, borderColor: C.navy700, backgroundColor: on ? C.navy700 : C.surface }, pressed && { opacity: 0.85 }]}>
+      style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 40, minWidth: 112, paddingHorizontal: 16, borderRadius: R.pill, borderWidth: 1.5, borderColor: C.gold, backgroundColor: on ? C.navy700 : C.surface }, pressed && { opacity: 0.85 }]}>
       {on && <Icon name="check" size={16} color={C.white} />}
       <Text style={{ color: on ? C.white : C.navy700, fontSize: 13, fontWeight: '700' }}>{t(on ? 'selected' : 'select')}</Text>
     </Pressable>
@@ -66,7 +66,7 @@ const dots = (n: number) => n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 /** A rounded choice; navy when chosen. */
 const Choice = ({ label, on, onPress, icon, style }: { label: string; on: boolean; onPress: () => void; icon?: IconName; style?: any }) => (
   <Pressable onPress={onPress} accessibilityRole="radio" accessibilityState={{ checked: on }}
-    style={({ pressed }) => [{ minHeight: icon ? 54 : 42, flexDirection: 'row', alignItems: 'center', justifyContent: icon ? 'flex-start' : 'center', gap: 8, borderRadius: icon ? R.md : R.pill, paddingHorizontal: 12, borderWidth: 1.5, borderColor: on ? C.navy700 : C.line, backgroundColor: on ? C.navy700 : icon ? C.muted : C.surface }, style, pressed && { opacity: 0.85 }]}>
+    style={({ pressed }) => [{ minHeight: icon ? 54 : 42, flexDirection: 'row', alignItems: 'center', justifyContent: icon ? 'flex-start' : 'center', gap: 8, borderRadius: icon ? R.md : R.pill, paddingHorizontal: 12, borderWidth: 1.5, borderColor: on ? C.gold : C.line, backgroundColor: on ? C.navy700 : icon ? C.muted : C.surface }, style, pressed && { opacity: 0.85 }]}>
     {icon && <View style={{ flexShrink: 0 }}><Icon name={icon} size={22} color={on ? C.white : C.navy700} /></View>}
     <Text style={{ color: on ? C.white : C.navy700, fontSize: 13, lineHeight: 17, fontWeight: '600', flexShrink: 1 }}>{label}</Text>
   </Pressable>
@@ -327,7 +327,7 @@ export function SearchScreen({ kind, setKind }: { kind: Kind; setKind: (k: Kind)
         {problem ? <InfoBanner>{problem}</InfoBanner> : shown.length ? <Button small label={shown.length === 1 ? t('showOne') : fill('showT', { n: shown.length })} onPress={search} />
           : items.length === 0 ? <Label>{t('loading')}</Label> : <>
             <Text style={{ color: C.warn, fontSize: 14, lineHeight: 20, fontWeight: '600' }} accessibilityRole="alert">{t('noFit')}</Text>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{tips.map(([label, go]) => <Choice key={label} label={label} on={false} onPress={go} style={{ borderColor: C.navy700 }} />)}</View>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{tips.map(([label, go]) => <Choice key={label} label={label} on={false} onPress={go} style={{ borderColor: C.gold }} />)}</View>
           </>}
       </View>}
       {searched && <View style={{ backgroundColor: C.surface, borderTopWidth: 1, borderTopColor: C.line, paddingHorizontal: SP.side, paddingVertical: 10, gap: 8 }}>
@@ -351,7 +351,7 @@ export function SearchScreen({ kind, setKind }: { kind: Kind; setKind: (k: Kind)
               <Text style={{ color: C.navy700, fontSize: 13, fontWeight: '700' }}>{kind === 'loan' ? `${t('svtShort')} ${pct((x as Loan).totalCostRate)}` : `${t('rate')} ${pct(x.nominalInterestRate)}`}</Text>
             </View>
             <Pressable onPress={() => toggle(x)} hitSlop={6} accessibilityRole="button" accessibilityLabel={`${t('remove')} ${shortBank(x.bankDescription)}`}
-              style={{ minHeight: 40, justifyContent: 'center', paddingHorizontal: 14, borderRadius: R.pill, borderWidth: 1.5, borderColor: C.navy700 }}>
+              style={{ minHeight: 40, justifyContent: 'center', paddingHorizontal: 14, borderRadius: R.pill, borderWidth: 1.5, borderColor: C.gold }}>
               <Text style={{ color: C.navy700, fontSize: 13, fontWeight: '700' }}>{t('remove')}</Text>
             </Pressable>
           </View>
