@@ -138,14 +138,14 @@ export const HELP: HelpItem[] = [
     id: 'help-search', group: 'how',
     title: ['Како да пребарувате', 'Si të kërkoni', 'How to search'],
     text: [
-      'Изберете Кредити или Депозити. Изберете ги условите што ви требаат или оставете „Сите“. Потоа притиснете Пребарај. Почнете со малку филтри, бидејќи секој филтер ја намалува листата.',
-      'Zgjidhni Kredi ose Depozita. Zgjidhni kushtet që ju duhen ose lini "Të gjitha". Pastaj shtypni Kërko. Filloni me pak filtra, sepse çdo filtër e zvogëlon listën.',
-      'Pick Loans or Deposits. Choose the conditions you need or leave "All". Then press Search. Start with few filters, because each filter makes the list shorter.',
+      'Изберете Кредити или Депозити. Кажете за што ви треба, колку и на колку време. Копчето покажува колку понуди одговараат. Потоа изберете од 2 до 6 слични понуди во „Мој избор“.',
+      'Zgjidhni Kredi ose Depozita. Tregoni për çfarë ju duhet, sa dhe për sa kohë. Butoni tregon sa oferta përshtaten. Pastaj zgjidhni nga 2 deri në 6 oferta të ngjashme te "Zgjedhja ime".',
+      'Pick Loans or Deposits. Say what it is for, how much and for how long. The button shows how many offers fit. Then select 2 to 6 similar offers for "My list".',
     ],
     example: [
-      'Совет: типот на кредит и валутата се најважни. „Најмал рок“ ги покажува само кредитите што можат да траат барем толку. Ако не најдете ништо, вратете некој филтер на „Сите“.',
-      'Këshillë: lloji i kredisë dhe valuta janë më të rëndësishmet. "Afati minimal" tregon vetëm kreditë që mund të zgjasin të paktën aq. Nëse nuk gjeni asgjë, kthejeni një filtër në "Të gjitha".',
-      'Tip: loan type and currency matter most. "Minimum period" only shows loans that can last at least that long. If nothing comes up, set a filter back to "All".',
+      'Совет: ако изберете 20 години, се прикажуваат само кредити што можат да траат барем толку. Банката, видот на камата и гаранцијата се во „Повеќе филтри“.',
+      'Këshillë: nëse zgjidhni 20 vjet, shfaqen vetëm kreditë që mund të zgjasin të paktën aq. Banka, lloji i interesit dhe garancia janë te "Më shumë filtra".',
+      'Tip: if you choose 20 years, only loans that can last at least that long are shown. The bank, the rate type and the guarantee are under "More filters".',
     ],
   },
   {

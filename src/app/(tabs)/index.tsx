@@ -105,10 +105,10 @@ export default function Home() {
             <Text style={{ color: C.gold, fontSize: 13, fontWeight: '700', letterSpacing: 1, textTransform: 'uppercase' }}>{t('todayTitle')}</Text>
           </View>
           {housing && marketRow(f('cheapHousingT', { rate: pct(housing.totalCostRate) }), pct(housing.totalCostRate),
-            `${shortBank(housing.bankDescription)} · ${CUR[housing.currencyDescription] ?? housing.currencyDescription}`, () => searchLoans({ type: 'Станбени' }))}
+            `${shortBank(housing.bankDescription)} · ${CUR[housing.currencyDescription] ?? housing.currencyDescription}`, () => searchLoans({ type: 'Станбени', cur: housing.currencyDescription }))}
           {housing && dep12 && <View style={{ height: 1, backgroundColor: 'rgba(255,255,255,0.15)' }} />}
           {dep12 && marketRow(f('bestDep12T', { rate: pct(dep12.nominalInterestRate) }), pct(dep12.nominalInterestRate),
-            `${shortBank(dep12.bankDescription)} · ${CUR[dep12.currencyDescription] ?? dep12.currencyDescription}`, () => searchDeposits({ months: '12' }))}
+            `${shortBank(dep12.bankDescription)} · ${CUR[dep12.currencyDescription] ?? dep12.currencyDescription}`, () => searchDeposits({ per: '12', cur: dep12.currencyDescription }))}
           <View style={{ borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.15)', paddingTop: 12, marginTop: 2, gap: 4 }}>
             <Text style={{ color: C.white, fontSize: 13, fontWeight: '600' }}>{f('countsT', { inst: live.institutions, loans: loans.length, deps: deposits.length })}</Text>
             <Text style={{ color: C.white, fontSize: 13 }}>{f('updatedT', { date })}{source === 'saved' ? ` · ${t('saved')}` : ''}</Text>

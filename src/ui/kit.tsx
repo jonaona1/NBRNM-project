@@ -1,7 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import { ReactNode, RefObject, useState } from 'react';
-import { Image, Modal, Pressable, ScrollView, StyleSheet, TextInput, View, ViewStyle } from 'react-native';
+import { ReactNode, RefObject, useEffect, useRef, useState } from 'react';
+import { Animated, Easing, Image, Modal, Pressable, ScrollView, StyleSheet, TextInput, View, ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import logos from '../data/logos.json';
@@ -49,6 +49,9 @@ const ICONS = {
   search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5',
   help: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9.6 9.3a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.4M12 16.8h.01',
   info: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5M12 8h.01',
+  person: 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4.5 20c.8-3.8 3.8-5.5 7.5-5.5s6.7 1.7 7.5 5.5',
+  wallet: 'M4 7.5h14.5A1.5 1.5 0 0 1 20 9v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18zM4 7.5l11.5-3v3M16 13.5h.01',
+  car: 'M4 16.5V12l2-5.5h12l2 5.5v4.5zM4 12h16M6.5 16.5V19M17.5 16.5V19M7.5 14.2h.01M16.5 14.2h.01',
   back: 'M15 5l-7 7 7 7', next: 'M9 5l7 7-7 7', close: 'M6 6l12 12M18 6 6 18', check: 'M5 12.5l4.5 4.5L19 7.5',
 };
 export type IconName = keyof typeof ICONS;
@@ -63,13 +66,13 @@ export const Gradient = ({ colors, style, children }: { colors: readonly [string
 
 /** Navy block on top of every screen: back button, title, one line under it. */
 export function ScreenHeader({ title, sub, onBack, children }: { title: string; sub?: string; onBack?: () => void; children?: ReactNode }) {
-  const top = useSafeAreaInsets().top;
+  const top = useSafeAreaInsets().top; const { t } = useI18n();
   return (
-    <Gradient colors={G.hero} style={{ paddingTop: top + 16, paddingHorizontal: SP.side, paddingBottom: 24, gap: 6, borderBottomLeftRadius: R.lg, borderBottomRightRadius: R.lg }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        {onBack && <Pressable onPress={onBack} hitSlop={12} accessibilityRole="button" accessibilityLabel="Back" style={s.backBtn}><Icon name="back" color={C.white} /></Pressable>}
-        <Text style={[ts.h1, { color: C.white, flex: 1 }]} accessibilityRole="header">{title}</Text>
-      </View>
+    <Gradient colors={G.hero} style={{ paddingTop: top + (onBack ? 6 : 16), paddingHorizontal: SP.side, paddingBottom: 24, gap: 6, borderBottomLeftRadius: R.lg, borderBottomRightRadius: R.lg }}>
+      {onBack && <Pressable onPress={onBack} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('back')} style={s.backBtn}>
+        <Icon name="back" color={C.white} size={22} /><Text style={{ color: C.white, fontSize: F.body, fontWeight: '600' }}>{t('back')}</Text>
+      </Pressable>}
+      <Text style={[ts.h1, { color: C.white }]} accessibilityRole="header">{title}</Text>
       {sub ? <Text style={[ts.body, { color: C.white85 }]}>{sub}</Text> : null}
       {children}
     </Gradient>
@@ -158,18 +161,25 @@ export const LearnMore = ({ id, label }: { id: string; label?: string }) => {
 /** Bottom sheet. */
 export function Sheet({ visible, onClose, title, children, footer }: { visible: boolean; onClose: () => void; title: string; children: ReactNode; footer?: ReactNode }) {
   const bottom = useSafeAreaInsets().bottom;
+  // The background fades in while only the sheet itself slides up
+  const y = useRef(new Animated.Value(320)).current;
+  useEffect(() => {
+    if (!visible) return;
+    y.setValue(320);
+    Animated.timing(y, { toValue: 0, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+  }, [visible]);
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <View style={{ flex: 1, justifyContent: 'flex-end' }}>
         <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(10,31,68,0.45)' }]} onPress={onClose} accessibilityLabel="Close" />
-        <View style={{ backgroundColor: C.surface, borderTopLeftRadius: R.lg, borderTopRightRadius: R.lg, maxHeight: '85%', paddingBottom: bottom + 12 }}>
+        <Animated.View style={{ backgroundColor: C.surface, borderTopLeftRadius: R.lg, borderTopRightRadius: R.lg, maxHeight: '85%', paddingBottom: bottom + 12, transform: [{ translateY: y }] }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: SP.side, paddingTop: 20, paddingBottom: 12, gap: 12 }}>
             <H2 style={{ flex: 1 }}>{title}</H2>
             <Pressable onPress={onClose} hitSlop={12} accessibilityRole="button" accessibilityLabel="Close" style={s.closeBtn}><Icon name="close" size={20} /></Pressable>
           </View>
           <ScrollView contentContainerStyle={{ paddingHorizontal: SP.side, paddingBottom: 12 }}>{children}</ScrollView>
           {footer ? <View style={{ paddingHorizontal: SP.side, paddingTop: 8 }}>{footer}</View> : null}
-        </View>
+        </Animated.View>
       </View>
     </Modal>
   );
@@ -325,14 +335,14 @@ export const EmptyState = ({ title, text, action, onPress }: { title: string; te
 export const IconBox = ({ name }: { name: IconName }) => <View style={s.iconBox}><Icon name={name} size={26} /></View>;
 
 /** Number input with the label above. */
-export function NumberField({ label, value, onChange, suffix, decimals }: { label: string; value: number; onChange: (n: number) => void; suffix?: string; decimals?: boolean }) {
+export function NumberField({ label, name, value, onChange, suffix, decimals }: { label: string; /** Read aloud when there is no visible label */ name?: string; value: number; onChange: (n: number) => void; suffix?: string; decimals?: boolean }) {
   const [draft, setDraft] = useState<string | null>(null);
   const shown = decimals ? String(value).replace('.', ',') : Math.round(value).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   return (
     <View style={{ flex: 1, gap: 6 }}>
       {label ? <Label numberOfLines={1}>{label}</Label> : null}
       <View style={[s.field, draft !== null && s.focus]}>
-        <TextInput accessibilityLabel={label} value={draft ?? shown} keyboardType={decimals ? 'decimal-pad' : 'number-pad'} selectTextOnFocus
+        <TextInput accessibilityLabel={label || name} value={draft ?? shown} keyboardType={decimals ? 'decimal-pad' : 'number-pad'} selectTextOnFocus
           onFocus={() => setDraft(shown)} onBlur={() => setDraft(null)}
           onChangeText={(t) => {
             const n = decimals ? Number(t.replace(',', '.')) : Number(t.replace(/\D/g, ''));
@@ -349,7 +359,7 @@ export const sliderStyle = { minimumTrackTintColor: C.navy700, maximumTrackTintC
 
 const s = StyleSheet.create({
   card: { backgroundColor: C.surface, borderRadius: R.lg, padding: 20, gap: 12, ...shadow },
-  backBtn: { width: 44, height: 44, marginLeft: -10, alignItems: 'center', justifyContent: 'center' },
+  backBtn: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44, marginLeft: -6, paddingRight: 12 },
   closeBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: C.muted, alignItems: 'center', justifyContent: 'center' },
   btn: { backgroundColor: C.navy700, borderRadius: R.pill, minHeight: 50, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, paddingHorizontal: 24, paddingVertical: 12 },
   btn2: { backgroundColor: C.surface, borderWidth: 1.5, borderColor: C.navy700 },
