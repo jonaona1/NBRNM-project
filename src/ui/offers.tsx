@@ -81,14 +81,15 @@ export function SearchScreen({ kind, setKind }: { kind: Kind; setKind: (k: Kind)
   const { t, f: fill, v } = useI18n();
   const { loans, deposits, depositDeadlines, incomeTypes } = useData();
   const items: Item[] = kind === 'loan' ? loans : deposits;
-  const [f, setF] = useState<Record<string, string>>(() => startFilters(kind));
   const [searched, setSearched] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [sort, setSort] = useState(kind === 'loan' ? 'cost' : 'rate');
   const [dir, setDir] = useState<'low' | 'high'>(kind === 'loan' ? 'low' : 'high');
   const list = useRef<FlatList<Item>>(null);
-  const { chosen: allChosen, setIds, setAmount, setYears } = useSelection();
-  const { ids } = allChosen[kind];
+  const { chosen: allChosen, change } = useSelection();
+  const { ids, filters: f } = allChosen[kind];
+  const setF = (next: Record<string, string> | ((o: Record<string, string>) => Record<string, string>)) => change(kind, (o) => ({ filters: typeof next === 'function' ? next(o.filters) : next }));
+  const setIds = (k: Kind, v: number[]) => change(k, { ids: v }); const setAmount = (k: Kind, v: number | null) => change(k, { amount: v }); const setYears = (v: number | null) => change('loan', { years: v });
   const chosen = useMemo(() => ids.map((id) => items.find((x) => idOf(kind, x) === id)).filter((x): x is Item => !!x), [ids, items, kind]);
   const [listOpen, setListOpen] = useState(false); const [askNew, setAskNew] = useState(false);
   const [message, setMessage] = useState(''); const [removed, setRemoved] = useState(0);
@@ -98,8 +99,8 @@ export function SearchScreen({ kind, setKind }: { kind: Kind; setKind: (k: Kind)
     const sub = BackHandler.addEventListener('hardwareBackPress', () => { if (!searched) return false; setSearched(false); setMessage(''); return true; });
     return () => sub.remove();
   }, [searched]));
-  // Switching between loans and deposits starts a new search
-  useEffect(() => { setF(startFilters(kind)); setAmount(kind, null); if (kind === 'loan') setYears(null); setSearched(false); setMessage(''); setRemoved(0); setListOpen(false); setSort(kind === 'loan' ? 'cost' : 'rate'); setDir(kind === 'loan' ? 'low' : 'high'); }, [kind]);
+  // Loans and deposits each keep their own answers and list
+  useEffect(() => { setSearched(false); setMessage(''); setRemoved(0); setListOpen(false); setSort(kind === 'loan' ? 'cost' : 'rate'); setDir(kind === 'loan' ? 'low' : 'high'); }, [kind]);
 
   const filters = useMemo<Filter[]>(() => {
     const all = (opts: Option[]): Option[] => [{ value: ALL, label: t('all') }, ...opts];
@@ -185,7 +186,10 @@ export function SearchScreen({ kind, setKind }: { kind: Kind; setKind: (k: Kind)
     showResults();
   };
   const startNew = () => { setIds(kind, []); setRemoved(0); setAskNew(false); showResults(); };
-  const compare = () => setMessage(t(chosen.length < MIN_SELECTED ? 'atLeast2' : 'compareSoon')); // the comparison page is connected here
+  const compare = () => {
+    if (chosen.length < MIN_SELECTED) { setMessage(t('atLeast2')); return; }
+    setMessage(''); setListOpen(false); router.navigate({ pathname: '/compare', params: { kind } });
+  };
   const open = (x: Item) => kind === 'loan'
     ? router.push({ pathname: '/loan/[id]', params: { id: (x as Loan).loanId } })
     : router.push({ pathname: '/deposit/[id]', params: { id: (x as Deposit).depozitId } });

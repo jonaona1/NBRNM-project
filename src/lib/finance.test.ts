@@ -558,3 +558,28 @@ console.log('ALL SMART COMPARISON TESTS PASSED');
     if (same.length > 1) assert(same.filter((x) => fitsAmount('loan', x, amountsFor('loan', c, l.loanTypeDescription).start, c)).length > 1, groupOf('loan', l)); }
   console.log('Offer selection checks passed');
 }
+
+// Comparison: which offer is best
+{
+  const { allInTerms, bestPerBank, comparable, loanCost, rank } = require('./advice') as typeof import('./advice');
+  const { convert } = require('./select') as typeof import('./select');
+  const { summary: sum, payoff: off } = require('./finance') as typeof import('./finance');
+  const all = loans as any[]; const by = (id: number) => all.find((x) => x.loanId === id);
+  // One rate for the whole loan: the order is the order of the official SVT, also when paid off early
+  const steady = all.filter((l) => comparable(l) && !readTerms(l).fixedMonths && l.deadlineMonths >= 60 && l.totalCostRate >= (Math.pow(1 + l.nominalInterestRate / 1200, 12) - 1) * 100);
+  assert(steady.length > 10);
+  for (const at of [12, 36, 60]) { const r = rank(steady, (l) => loanCost(l, 300000, 60, at, 1)); for (let i = 1; i < r.length; i++) assert(r[i].item.totalCostRate >= r[i - 1].item.totalCostRate - 1e-9); }
+  // SVT equal to the bank's own effective rate: no extra costs, so the cost is just the interest
+  const plain = { ...by(62053), additionalData: '', interesetRateTypeDescription: 'Фиксна', nominalInterestRate: 6, totalCostRate: (Math.pow(1.005, 12) - 1) * 100 };
+  near(loanCost(plain, 50000, 120, 120, 5), sum(50000, 120, { rate: 6 }).total - 50000, 0.01);
+  near(loanCost(plain, 50000, 120, 60, 1), off(50000, 120, { rate: 6 }, 60, { kind: 'pct', value: 1 }).total - 50000, 0.01);
+  // A published rise is kept, on top of the costs in SVT
+  const halk = allInTerms(by(62184)); assert(halk.rate > 3.8 && halk.rate < 4); near(halk.laterRate! - halk.rate, 2.019, 0.001); assert.equal(halk.fixedMonths, 60);
+  // 50.000 EUR for 20 years: UNI is cheapest for the whole loan, TTK when it is paid off after 5 years
+  const three = [62053, 62184, 62174].map(by);
+  assert.equal(rank(three, (l) => loanCost(l, 50000, 240, 240, 1))[0].item.loanId, 62174); assert.equal(rank(three, (l) => loanCost(l, 50000, 240, 60, 1))[0].item.loanId, 62053);
+  // Every bank at most once, and never an offer that needs your own deposit
+  const best = bestPerBank('loan', all.filter((l) => l.loanTypeDescription === 'Станбени' && l.currencyDescription === 'ЕУР')); assert.equal(new Set(best.map((x) => x.bankDescription)).size, best.length); assert(best.length >= 9);
+  assert.equal(rank([1, 3, 2], (x) => x, true)[0].item, 3); assert.equal(convert(50000, 'ЕУР', 'МКД'), 3075000); assert.equal(convert(300000, 'МКД', 'ЕУР'), 4900); assert.equal(convert(7, 'ЕУР', 'ЕУР'), 7);
+  console.log('Comparison checks passed');
+}

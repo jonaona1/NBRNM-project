@@ -54,12 +54,13 @@ export default function Home() {
     </Pressable>
   );
 
-  // An entry card in the nbrm.mk topic card style: loan = navy gradient with a thin gold rim (main card), save = gold gradient
-  const choice = (icon: IconName, title: string, sub: string, word: string, rate: string, unit: string, onPress: () => void, main = false) => {
+  // An entry card in the nbrm.mk topic card style: loan = navy with a thin gold rim (main card), save = gold, compare = light gold
+  const choice = (icon: IconName, title: string, sub: string, word: string, rate: string, unit: string, onPress: () => void, look: 'main' | 'gold' | 'light' = 'gold') => {
+    const main = look === 'main';
     const ink = main ? C.white : C.ink;
     return (
       <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [{ borderRadius: R.lg }, pressed && { opacity: 0.9 }]}>
-        <Gradient colors={main ? G.cardNavy : G.gold} start={{ x: 1, y: 0 }} end={{ x: 0, y: 1 }}
+        <Gradient colors={main ? G.cardNavy : look === 'light' ? G.cardGoldLight : G.gold} start={{ x: 1, y: 0 }} end={{ x: 0, y: 1 }}
           style={{ borderRadius: R.lg, padding: 20, gap: 12, borderWidth: main ? 1.5 : 0, borderColor: C.gold }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <IconBox name={icon} />
@@ -68,11 +69,11 @@ export default function Home() {
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 12 }}>
             <Text style={{ flex: 1, color: ink, fontSize: 14, lineHeight: 20 }}>{sub}</Text>
-            <View style={{ alignItems: 'flex-end' }}>
+            {rate ? <View style={{ alignItems: 'flex-end' }}>
               <Text style={{ color: ink, fontSize: 12, fontWeight: '600' }}>{word}</Text>
               <Text style={{ color: ink, fontSize: 28, lineHeight: 32, fontWeight: '700' }}>{rate}</Text>
               <Text style={{ color: ink, fontSize: 11, fontWeight: '700' }}>{unit}</Text>
-            </View>
+            </View> : null}
           </View>
         </Gradient>
       </Pressable>
@@ -89,8 +90,12 @@ export default function Home() {
       {/* 1 Banner: logo, language, title, one line */}
       <Gradient colors={G.hero} style={{ paddingTop: top + 16, paddingHorizontal: SP.side, paddingBottom: 26, borderBottomLeftRadius: R.lg, borderBottomRightRadius: R.lg, overflow: 'hidden' }}>
         <Image source={require('../../../assets/brand/nbrm-emblem.png')} resizeMode="contain" accessibilityElementsHidden importantForAccessibility="no"
-          style={{ position: 'absolute', right: -40, top: top + 10, width: 200, height: 222, opacity: 0.12 }} />
-        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          style={{ position: 'absolute', right: -40, top: top + 40, width: 230, height: 256, opacity: 0.12 }} />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <Text style={[ts.label, { color: C.white85, flex: 1 }]}>{t('dataFrom')} {date}{source === 'saved' ? ` · ${t('saved')}` : ''}</Text>
+          <View style={{ backgroundColor: C.white, borderRadius: R.pill, paddingHorizontal: 12, paddingVertical: 4 }}><Text style={{ color: C.navy700, fontSize: 13, fontWeight: '700' }}>{t('team')}</Text></View>
+        </View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 14 }}>
           <View style={{ flex: 1 }}>
             <Image source={require('../../../assets/brand/nbrm-logo.png')} style={{ width: 170, height: 36 }} resizeMode="contain" accessibilityLabel="Народна банка на Република Северна Македонија" />
           </View>
@@ -125,9 +130,10 @@ export default function Home() {
         {/* 3 What do you want to do: two full-width cards */}
         <SectionTitle>{t('wantDo')}</SectionTitle>
         {choice('loan', t('wantLoan'), f('wantLoanSub', { loans: loans.length, banks: live.banks, sav: live.savings }),
-          t('fromWord'), loanLow ? pct(loanLow.totalCostRate) : '', t('svtShort'), () => searchLoans(), true)}
+          t('fromWord'), loanLow ? pct(loanLow.totalCostRate) : '', t('svtShort'), () => searchLoans(), 'main')}
         {choice('deposit', t('wantSave'), f('wantSaveSub', { deps: deposits.length }),
           t('upToWord'), depHigh ? pct(depHigh.nominalInterestRate) : '', t('rateWord'), () => searchDeposits())}
+        {choice('bars', t('tabCompare'), t('compareBody'), '', '', '', () => router.navigate('/compare'), 'light')}
 
         {/* 4 How it works: three numbered steps joined by a thin gold line */}
         <SectionTitle>{t('howTitle')}</SectionTitle>

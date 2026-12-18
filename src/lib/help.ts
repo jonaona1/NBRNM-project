@@ -163,31 +163,17 @@ export const HELP: HelpItem[] = [
     ],
   },
   {
-    id: 'help-early', group: 'how',
-    title: ['Предвремено враќање, чекор по чекор', 'Kthimi i hershëm, hap pas hapi', 'Early repayment, step by step'],
+    id: 'help-compare', group: 'how',
+    title: ['Како се пресметува споредбата', 'Si llogaritet krahasimi', 'How the comparison works'],
     text: [
-      'Изберете кредит од листата или внесете свои податоци: износ, камата и рок. Со лизгачот изберете по колку години го враќате остатокот. Внесете го надоместот од договорот. Резултатот покажува колку заштедувате откако ќе го платите надоместот.',
-      'Zgjidhni një kredi nga lista ose shkruani të dhënat tuaja: shumën, interesin dhe afatin. Me rrëshqitësin zgjidhni pas sa vitesh e ktheni pjesën e mbetur. Shkruani tarifën nga kontrata. Rezultati tregon sa kurseni pasi ta paguani tarifën.',
-      'Pick a loan from the list or enter your own: amount, rate and length. Use the slider to choose after how many years you pay off the rest. Enter the fee from your contract. The result shows what you save after paying the fee.',
+      'Кај кредитите ги собираме сите рати до денот кога го враќате кредитот, преостанатиот долг и надоместот за предвремено враќање, и го одземаме позајмениот износ. Најмалата сума е прва. Трошоците на банката ги земаме од СВТ, а ако банката објавила повисока камата подоцна, ја сметаме и неа. Кај депозитите прва е понудата што носи најмногу камата.',
+      'Te kreditë mbledhim të gjitha këstet deri në ditën kur e ktheni kredinë, borxhin e mbetur dhe tarifën për kthim të hershëm, dhe zbresim shumën e marrë hua. Shuma më e vogël është e para. Shpenzimet e bankës i marrim nga SVT, dhe nëse banka ka publikuar interes më të lartë më vonë, e llogarisim edhe atë. Te depozitat e para është oferta që sjell më shumë interes.',
+      'For loans we add all the payments until the day you pay the loan off, the debt that is left and the early repayment fee, and take away the amount you borrowed. The smallest sum comes first. The costs of the bank come from the SVT, and if the bank published a higher rate for later, we count that too. For deposits, the offer that earns the most interest comes first.',
     ],
     example: [
-      'Двете ленти ја споредуваат вкупната сума што ја плаќате: сината според договорот, зелената ако вратите порано. Разликата меѓу нив е заштедата.',
-      'Dy shiritat krahasojnë shumën totale që paguani: bluja sipas kontratës, e gjelbra nëse e ktheni më herët. Diferenca mes tyre është kursimi.',
-      'The two bars compare the total you pay: navy under the contract, green if you repay early. The gap between them is your saving.',
-    ],
-  },
-  {
-    id: 'help-over-time', group: 'how',
-    title: ['Низ времето, чекор по чекор', 'Me kohë, hap pas hapi', 'Over time, step by step'],
-    text: [
-      'Изберете тип на кредит, валута и износ. Потоа изберете две банки, а апликацијата ја зема најевтината понуда на секоја. Табелата покажува колку вкупно враќате кај секоја банка за 5, 10, 15 и 20 години.',
-      'Zgjidhni llojin e kredisë, valutën dhe shumën. Pastaj zgjidhni dy banka, dhe aplikacioni merr ofertën më të lirë të secilës. Tabela tregon sa ktheni gjithsej te secila bankë për 5, 10, 15 dhe 20 vjet.',
-      'Choose the loan type, currency and amount. Then pick two banks, and the app takes the cheapest offer of each. The table shows the total you repay at each bank over 5, 10, 15 and 20 years.',
-    ],
-    example: [
-      'Една банка може да е поевтина на краток рок, а друга на долг, на пример ако нејзината камата расте по неколку години. Редот со златна ознака покажува каде се менува поевтината банка.',
-      'Një bankë mund të jetë më e lirë në afat të shkurtër dhe një tjetër në afat të gjatë, për shembull nëse interesi i saj rritet pas disa vitesh. Rreshti me shenjë të artë tregon ku ndryshon banka më e lirë.',
-      'One bank can be cheaper for a short loan and another for a long one, for example when its rate goes up after a few years. The row with the gold mark shows where the cheaper bank changes.',
+      'Ако разликата е под 5%, пишува „Речиси исто“, бидејќи трошоците што не ги знаеме можат да го сменат редоследот. Банките што не ја објавуваат подоцнежната камата не се рангираат.',
+      'Nëse diferenca është nën 5%, shkruan "Pothuajse njësoj", sepse shpenzimet që nuk i dimë mund ta ndryshojnë renditjen. Bankat që nuk e publikojnë interesin e mëvonshëm nuk renditen.',
+      'If the difference is under 5%, it says "Almost the same", because costs we do not know could change the order. Banks that do not publish their later rate are not ranked.',
     ],
   },
 ];
