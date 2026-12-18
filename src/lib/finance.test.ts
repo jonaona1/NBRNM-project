@@ -532,3 +532,29 @@ console.log('ALL SMART COMPARISON TESTS PASSED');
   assert.equal(compareOverTime(600000, 120, { rate: 5, fee: 20000 }, { rate: 6 }).switches.length, 1);
   console.log('SVT fee estimate checks passed');
 }
+
+// Choosing offers: what fits the amount, and what can be compared together
+{
+  const { fitsAmount, fitsYears, yearsOf, groupOf, refusal, amountsFor, usualYears, usualCurrency } = require('./select') as typeof import('./select');
+  const loan = (p: object) => ({ loanId: 1, loanTypeDescription: 'Станбени', currencyDescription: 'ЕУР', maxAmount: 50000, deadlineMonths: 240, ...p }) as any;
+  const dep = (p: object) => ({ depozitId: 1, currencyDescription: 'МКД', maxAmount: 10000, deadlineMonths: 12, ...p }) as any;
+  assert(fitsAmount('loan', loan({}), 50000, 'ЕУР')); assert(!fitsAmount('loan', loan({}), 50001, 'ЕУР'));
+  assert(fitsAmount('deposit', dep({}), 10000, 'МКД')); assert(!fitsAmount('deposit', dep({}), 9999, 'МКД'));
+  // No currency chosen: the amount is in denars
+  assert(fitsAmount('loan', loan({}), 3000000, '')); assert(!fitsAmount('loan', loan({}), 3100000, ''));
+  assert(fitsAmount('loan', loan({ currencyDescription: 'УСД' }), 99999999, ''));
+  assert.notEqual(groupOf('loan', loan({})), groupOf('loan', loan({ currencyDescription: 'МКД' })));
+  assert(fitsYears(loan({ deadlineMonths: 95 }), 8)); assert(!fitsYears(loan({ deadlineMonths: 95 }), 9)); assert.equal(yearsOf(95), 8); assert.equal(yearsOf(84), 7);
+  assert.equal(groupOf('deposit', dep({})), groupOf('deposit', dep({ deadlineMonths: 13 })));
+  // What is filled in at the start finds at least two offers for every purpose
+  for (const ty of new Set((loans as any[]).map((x) => x.loanTypeDescription))) { const c = usualCurrency('loan', ty);
+    assert((loans as any[]).filter((x) => x.loanTypeDescription === ty && x.currencyDescription === c && fitsYears(x, usualYears(ty)) && fitsAmount('loan', x, amountsFor('loan', c, ty).start, c)).length > 1, ty); }
+  assert.equal(refusal('loan', [], loan({})), null);
+  assert.equal(refusal('loan', [loan({})], loan({ loanTypeDescription: 'Потрошувачки-ненаменски' })), 'group');
+  assert.equal(refusal('deposit', [dep({})], dep({ deadlineMonths: 24 })), 'group');
+  assert.equal(refusal('loan', Array(5).fill(loan({})), loan({})), null); assert.equal(refusal('loan', Array(6).fill(loan({})), loan({})), 'max');
+  // The usual amount always leaves at least two offers in every type and currency that has two
+  for (const l of loans as any[]) { const c = l.currencyDescription, same = (loans as any[]).filter((x) => groupOf('loan', x) === groupOf('loan', l));
+    if (same.length > 1) assert(same.filter((x) => fitsAmount('loan', x, amountsFor('loan', c, l.loanTypeDescription).start, c)).length > 1, groupOf('loan', l)); }
+  console.log('Offer selection checks passed');
+}
