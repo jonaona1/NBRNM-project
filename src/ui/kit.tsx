@@ -5,7 +5,7 @@ import { Animated, Easing, Image, Modal, Pressable, ScrollView, StyleSheet, Text
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import logos from '../data/logos.json';
-import { shortBank } from '../lib/data';
+import { day, shortBank, useData } from '../lib/data';
 import { useI18n } from '../lib/i18n';
 import { Text } from './text';
 
@@ -29,11 +29,11 @@ export const C = {
   pill: 'rgba(255,255,255,0.08)', divider: 'rgba(255,255,255,0.24)',
 };
 export const G = {
-  // Exchange rates panel: radial rgb(17,82,175) to rgb(0,47,106)
-  hero: ['#1152AF', '#002F6A'] as const,
-  panel: ['#1152AF', '#002F6A'] as const,
+  // The navy from version C (the one Esra chose): headers #0A1F44 to #063880, panels and the main card solid #012452
+  hero: ['#0A1F44', '#063880'] as const,
+  panel: ['#012452', '#012452'] as const,
   // The five topic cards, in the site's order: navy, blue, light blue, gold, light gold
-  cardNavy: ['#3E69AA', '#002F6A'] as const,
+  cardNavy: ['#012452', '#012452'] as const,
   blue: ['#5DA0FF', '#1552A9'] as const,
   cardLightBlue: ['#EDF4FF', '#91B3E6'] as const,
   gold: ['#E3DBAD', '#AD9D68'] as const,
@@ -64,6 +64,7 @@ const ICONS = {
   loan: 'M6 3h9l4 4v14H6zM15 3v4h4M9.5 17l5-6M9.8 11.4h.4M14.2 16.6h.4',
   deposit: 'M3 9l9-5 9 5zM5.5 11v6M9.8 11v6M14.2 11v6M18.5 11v6M3 20h18',
   calc: 'M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4v4.2h4.2M12 8v4.2l3 1.8',
+  reset: 'M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4v4.2h4.2',
   trend: 'M3 20h18M4 16l5-5 4 3 7-8M15 6h5v5',
   search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5',
   help: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9.6 9.3a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.4M12 16.8h.01',
@@ -183,7 +184,14 @@ export const LinkText = ({ label, onPress, arrow = '→' }: { label: string; onP
 export const openHelp = (item: string) => router.navigate({ pathname: '/help', params: { item } });
 export const LearnMore = ({ id, label }: { id: string; label?: string }) => {
   const { t } = useI18n();
-  return <LinkText label={label ?? t('learnMore')} onPress={() => openHelp(id)} />;
+  // A small pill with an info icon, so it reads as a button and not as part of the sentence
+  return (
+    <Pressable onPress={() => openHelp(id)} accessibilityRole="link" hitSlop={8}
+      style={({ pressed }) => [{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 32, paddingLeft: 8, paddingRight: 12, borderRadius: R.pill, backgroundColor: C.muted, borderWidth: 1, borderColor: C.gold }, pressed && { opacity: 0.7 }]}>
+      <Icon name="info" size={16} color={C.navy700} />
+      <Text style={{ color: C.navy700, fontSize: 13, lineHeight: 16, fontWeight: '600' }}>{label ?? t('learnMore')}</Text>
+    </Pressable>
+  );
 };
 
 /** Bottom sheet. */
@@ -389,6 +397,19 @@ export const KeyPill = ({ value, unit }: { value: string; unit?: string }) => (
     {unit ? <Text style={{ color: C.white, fontSize: 14, fontWeight: '400' }}>{unit}</Text> : null}
   </View>
 );
+/** Footer: NBRM logo, where the data comes from, when it was updated, and that results are estimates. Same on every screen that has it. */
+export function Footer() {
+  const { t, f } = useI18n(); const { loans, deposits } = useData();
+  const newest = [...loans, ...deposits].reduce((m, x) => (x.timestamp > m ? x.timestamp : m), '');
+  return (
+    <Gradient colors={G.panel} start={{ x: 0.4, y: 0 }} end={{ x: 0.6, y: 1 }} style={{ borderRadius: R.lg, padding: 20, gap: 10 }}>
+      <Image source={require('../../assets/brand/nbrm-logo.png')} style={{ width: 130, height: 28 }} resizeMode="contain" accessibilityLabel="НБРСМ" />
+      <Text style={[ts.body, { color: C.white }]}>{t('footerSource')}</Text>
+      {newest ? <Text style={[ts.label, { color: C.white }]}>{f('updatedT', { date: day(newest) })}</Text> : null}
+      <Text style={[ts.label, { color: C.white }]}>{t('footerEstimate')}</Text>
+    </Gradient>
+  );
+}
 /** Slider colours. */
 export const sliderStyle = { minimumTrackTintColor: C.navy700, maximumTrackTintColor: C.line, thumbTintColor: C.navy700, step: 1, style: { height: 44 } } as const;
 

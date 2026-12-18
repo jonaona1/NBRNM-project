@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { HELP } from '../../lib/help';
 import { useI18n } from '../../lib/i18n';
-import { Accordion, Body, C, Card, Label, R, Screen, Segment } from '../../ui/kit';
+import { Accordion, Body, Button, C, Card, Footer, Label, R, Screen, SectionTitle, Segment } from '../../ui/kit';
 
 type Group = 'terms' | 'how';
 const L = { mk: 0, sq: 1, en: 2 } as const;
@@ -55,6 +55,10 @@ export default function Help() {
           ))}
         </Card>
       </View>
+      <SectionTitle>{t('wantDo')}</SectionTitle>
+      <Button secondary label={t('goSearch')} onPress={() => router.navigate('/search')} />
+      <Button secondary label={t('goCompare')} onPress={() => router.navigate('/compare')} />
+      <Footer />
     </Screen>
   );
 }

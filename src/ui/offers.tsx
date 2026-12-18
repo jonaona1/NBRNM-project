@@ -93,7 +93,14 @@ export function SearchScreen({ kind, setKind }: { kind: Kind; setKind: (k: Kind)
   const chosen = useMemo(() => ids.map((id) => items.find((x) => idOf(kind, x) === id)).filter((x): x is Item => !!x), [ids, items, kind]);
   const [listOpen, setListOpen] = useState(false); const [askNew, setAskNew] = useState(false);
   const [message, setMessage] = useState(''); const [removed, setRemoved] = useState(0);
-  const cur = f.cur ?? ''; const type = f.type ?? ''; const years = allChosen.loan.years ?? usualYears(type); const usual = amountsFor(kind, cur, type); const amount = allChosen[kind].amount ?? usual.start; const curName = CUR[cur] ?? 'MKD';
+  // 'Start over' feedback: a short confirmation at the top that hides itself
+  const [resetDone, setResetDone] = useState(0);
+  useEffect(() => { if (!resetDone) return; const id = setTimeout(() => setResetDone(0), 3000); return () => clearTimeout(id); }, [resetDone]);
+  const cur = f.cur ?? ''; const type = f.type ?? '';
+  // The longest loan in the data for this type and currency: the length slider stops there (30 years for housing, 10 for pensioners...)
+  const pool = loans.filter((l) => (!type || l.loanTypeDescription === type) && (!cur || l.currencyDescription === cur));
+  const maxYears = Math.max(1, Math.floor(Math.max(0, ...(pool.length ? pool : loans).map((l) => l.deadlineMonths)) / 12));
+  const years = Math.min(maxYears, allChosen.loan.years ?? usualYears(type)); const usual = amountsFor(kind, cur, type); const amount = allChosen[kind].amount ?? usual.start; const curName = CUR[cur] ?? 'MKD';
   // The phone's own back button goes from the offers to the filters, which stay filled in
   useFocusEffect(useCallback(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => { if (!searched) return false; setSearched(false); setMessage(''); return true; });
@@ -171,7 +178,11 @@ export function SearchScreen({ kind, setKind }: { kind: Kind; setKind: (k: Kind)
     const id = idOf(kind, x); setRemoved(0);
     if (ids.includes(id)) { setMessage(''); setIds(kind, ids.filter((i) => i !== id)); return; }
     const no = refusal(kind, chosen, x);
-    setMessage(no === 'group' ? t(kind === 'loan' ? 'sameLoan' : 'sameDeposit') : no === 'max' ? fill('max6T', { n: MAX_SELECTED }) : '');
+    // For deposits, name the currency and length already in My list, so it is clear which offers can be added
+    const per = chosen[0] ? periodOf(chosen[0].deadlineMonths) : 0;
+    const len = per % 12 === 0 ? `${per / 12} ${t(per === 12 ? 'year' : 'years')}` : `${per} ${t(per === 1 ? 'month' : 'months')}`;
+    const same = kind === 'loan' || !chosen[0] ? t(kind === 'loan' ? 'sameLoan' : 'sameDeposit') : fill('sameDepositT', { cur: CUR[chosen[0].currencyDescription] ?? chosen[0].currencyDescription, len });
+    setMessage(no === 'group' ? same : no === 'max' ? fill('max6T', { n: MAX_SELECTED }) : '');
     if (!no) setIds(kind, [...chosen.map((c) => idOf(kind, c)), id]);
   };
   const showResults = () => { setMessage(''); setSearched(true); list.current?.scrollToOffset({ offset: 0, animated: false }); };
@@ -197,7 +208,7 @@ export function SearchScreen({ kind, setKind }: { kind: Kind; setKind: (k: Kind)
   const pick = (change: Record<string, string>) => setF((o) => ({ ...o, ...change }));
   const pickCur = (c: string) => { pick({ cur: c }); setAmount(kind, null); };
   const pickType = (ty: string) => { pick({ type: ty, cur: ty ? usualCurrency(kind, ty) : ALL }); setAmount(kind, null); setYears(null); };
-  const startOver = () => { setF(startFilters(kind)); setAmount(kind, null); if (kind === 'loan') setYears(null); };
+  const startOver = () => { setF(startFilters(kind)); setAmount(kind, null); if (kind === 'loan') setYears(null); list.current?.scrollToOffset({ offset: 0, animated: true }); setResetDone(Date.now()); };
   const yearsText = (n: number) => `${n} ${t(n === 1 ? 'year' : 'years')}`;
   const perText = (m: number) => (m < 12 ? `${m} ${t(m === 1 ? 'month' : 'months')}` : yearsText(m / 12));
   const moneyText = money(amount, cur || 'МКД');
@@ -248,10 +259,10 @@ export function SearchScreen({ kind, setKind }: { kind: Kind; setKind: (k: Kind)
       <Card>
         <H2>{t(kind === 'loan' ? 'howLong' : 'howLongSave')}</H2>
         {kind === 'loan' ? <>
-          <View style={{ flexDirection: 'row' }}><View style={{ width: 150 }}><NumberField label="" name={t('howLong')} value={years} onChange={(n) => setYears(Math.min(30, n))} suffix={t(years === 1 ? 'year' : 'years')} /></View></View>
+          <View style={{ flexDirection: 'row' }}><View style={{ width: 150 }}><NumberField label="" name={t('howLong')} value={years} onChange={(n) => setYears(Math.min(maxYears, n))} suffix={t(years === 1 ? 'year' : 'years')} /></View></View>
           <View>
-            <Slider {...sliderStyle} accessibilityLabel={t('howLong')} minimumValue={1} maximumValue={30} value={Math.max(1, years)} onValueChange={setYears} />
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><Label>{yearsText(1)}</Label><Label>{yearsText(30)}</Label></View>
+            <Slider {...sliderStyle} accessibilityLabel={t('howLong')} minimumValue={1} maximumValue={maxYears} value={Math.max(1, years)} onValueChange={setYears} />
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><Label>{yearsText(1)}</Label><Label>{yearsText(maxYears)}</Label></View>
           </View>
         </> : <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }} accessibilityRole="radiogroup">
           {PERIODS.map((m) => <Choice key={m} label={perText(m)} on={f.per === String(m)} onPress={() => pick({ per: String(m), exact: ALL })} />)}
@@ -266,7 +277,9 @@ export function SearchScreen({ kind, setKind }: { kind: Kind; setKind: (k: Kind)
         </Pressable>
         {moreOpen && <View style={{ gap: 16, paddingBottom: 12 }}>{filters.map(field)}</View>}
       </Card>
-      <Pressable onPress={startOver} accessibilityRole="button" style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>
+      <Pressable onPress={startOver} accessibilityRole="button"
+        style={({ pressed }) => [{ alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, paddingHorizontal: 20, borderRadius: R.pill, backgroundColor: C.surface, borderWidth: 1.5, borderColor: C.gold }, pressed && { opacity: 0.7 }]}>
+        <Icon name="reset" size={18} color={C.navy700} />
         <Text style={{ color: C.navy700, fontSize: 15, fontWeight: '600' }}>{t('startOver')}</Text>
       </Pressable>
     </>
@@ -315,6 +328,12 @@ export function SearchScreen({ kind, setKind }: { kind: Kind; setKind: (k: Kind)
               <View style={[{ backgroundColor: C.surface, borderRadius: R.pill, padding: 0 }, shadow]}>
                 <Segment options={[['loan', t('loans')], ['deposit', t('deposits')]]} value={kind} onChange={setKind} />
               </View>
+              {!searched && resetDone ? (
+                <View accessibilityRole="alert" style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: C.successBg, borderRadius: R.md, padding: 14 }}>
+                  <Icon name="check" size={20} color={C.success} />
+                  <Text style={{ flex: 1, color: C.success, fontSize: 14, lineHeight: 20, fontWeight: '600' }}>{t('resetDone')}</Text>
+                </View>
+              ) : null}
               {searched ? resultsHead : filterCard}
               {searched && shown.length === 0 && <EmptyState title={t('none')} text={t('noneText')} action={t('editFilters')} onPress={toFilters} />}
             </View>
