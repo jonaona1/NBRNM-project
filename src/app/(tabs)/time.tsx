@@ -53,7 +53,7 @@ export default function OverTime() {
       try {
         // Winner at several lengths, fees estimated from SVT included
         const winners = new Set([12, 24, 36, 60, 84, 120, 180, 240, max].filter((m) => m <= max).map((m) =>
-          compareFinancial(amt, m, { ...readTerms(A), fee: estimateFee(A, amt, A.deadlineMonths) }, { ...readTerms(B), fee: estimateFee(B, amt, B.deadlineMonths) }).winner).filter((w) => w !== 'equal'));
+          compareFinancial(amt, m, { ...readTerms(A), fee: estimateFee(A, amt, m) }, { ...readTerms(B), fee: estimateFee(B, amt, m) }).winner).filter((w) => w !== 'equal'));
         if (winners.size > 1) return [A.loanId, B.loanId];
       } catch { /* try the next pair */ }
     }
@@ -70,7 +70,13 @@ export default function OverTime() {
   // Opened from a loan: that loan against the best similar offer of another bank
   useEffect(() => {
     const from = loans.find((l) => l.loanId === Number(id));
-    if (!from) { if (!ids && loans.length) reset(type, cur); return; }
+    if (!from) {
+      // Live data can arrive with new ids: if the chosen offers are gone, choose again
+      const gone = ids && !ids.every((x) => loans.some((l) => l.loanId === x));
+      if (!ids && loans.length) reset(type, cur);
+      else if (gone) setIds(defaultPair(type, cur, amount));
+      return;
+    }
     const ty = from.loanTypeDescription, c = from.currencyDescription;
     const amt = Math.min(from.maxAmount, startAmount(ty, c));
     const others = activeFor(ty, c, amt).filter((l) => l.bankDescription !== from.bankDescription);
@@ -112,9 +118,8 @@ export default function OverTime() {
     const termsA = readTerms(a), termsB = readTerms(b);
     if (!(amount > 0) || amount > Math.min(a.maxAmount, b.maxAmount)) return { maxMonths, tooBig: true as const };
     let time: ReturnType<typeof compareOverTime> | null = null; let risk: ReturnType<typeof compareRisk> | null = null;
-    // Each offer's other costs, estimated from its SVT for every loan length
-    const fees = { A: estimateFee(a, amount, a.deadlineMonths), B: estimateFee(b, amount, b.deadlineMonths) };
-    try { time = compareOverTime(amount, maxMonths, termsA, termsB, () => fees); } catch { time = null; }
+    // Fees estimated from SVT for each loan length: the fee depends on how long you borrow
+    try { time = compareOverTime(amount, maxMonths, termsA, termsB, (m) => ({ A: estimateFee(a, amount, m), B: estimateFee(b, amount, m) })); } catch { time = null; }
     try { risk = compareRisk(a, b, amount, maxMonths); } catch { risk = null; }
     return { maxMonths, tooBig: false as const, termsA, termsB, time, risk };
   }, [a?.loanId, b?.loanId, amount]);
@@ -196,7 +201,7 @@ export default function OverTime() {
           {[a, b].map((l, i) => (
             <View key={i} style={{ gap: 6 }}>
               <BankPicker bank={l.bankDescription} line={lineFor(l)} color={COLORS[i]} onChange={() => setSlot(i as 0 | 1)} />
-              {amount > 0 && <Label style={{ paddingLeft: 4 }}>{f('feeEstT', { fee: money(Math.round(estimateFee(l, amount, l.deadlineMonths) / 100) * 100, cur) })}</Label>}
+              {amount > 0 && <Label style={{ paddingLeft: 4 }}>{f('feeEstT', { fee: money(Math.round(estimateFee(l, amount, Math.min(a.deadlineMonths, b.deadlineMonths)) / 100) * 100, cur) })}</Label>}
             </View>
           ))}
           <Label>{t('bestNote')}</Label>
