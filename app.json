@@ -8,7 +8,10 @@
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "mk.hackathon.sporedi"
+      "bundleIdentifier": "mk.hackathon.sporedi",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -28,6 +31,17 @@
       "expo-status-bar",
       "expo-font"
     ],
-    "scheme": "sporedi"
+    "scheme": "sporedi",
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "64382308-dbe5-4022-9251-0b1f4ebb4c36"
+      }
+    },
+    "owner": "sanie19"
   }
 }
